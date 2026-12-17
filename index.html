@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Search practical courses, tools, and technologies."
+    />
+    <title>Course Search</title>
+    <link rel="stylesheet" href="./static.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Course Search home">
+        <img src="./assets/logo.png" alt="" />
+      </a>
+      <a class="settings-link" href="./settings.html">
+        <img src="./assets/settings_logo.png" alt="" />
+        <span>Search settings</span>
+      </a>
+    </header>
+
+    <main class="home-shell">
+      <section class="search-hero" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Explore the library</p>
+          <h1 id="page-title">Find your next skill</h1>
+        </div>
+
+        <form class="search-form" id="search-form" role="search">
+          <label class="search-box" for="search-input">
+            <img src="./assets/search_bar_logo.png" alt="" />
+            <input
+              id="search-input"
+              name="query"
+              type="search"
+              placeholder="Search ..."
+              autocomplete="off"
+            />
+            <a href="./settings.html" aria-label="Open search settings">
+              <img src="./assets/settings_logo.png" alt="" />
+            </a>
+          </label>
+          <button class="submit-button" type="submit">Submit</button>
+        </form>
+        <p class="search-summary" id="search-summary" aria-live="polite"></p>
+      </section>
+
+      <section class="card-grid" id="results" aria-label="Weapon builds"></section>
+
+      <nav class="pagination" id="pagination" aria-label="Build pages">
+        <button type="button" class="page-btn" id="prev-page">← Prev</button>
+
+        <form class="page-jump" id="page-jump-form">
+          <label for="page-input">Page</label>
+          <input id="page-input" type="number" min="1" value="1" aria-label="Page number" />
+          <span id="total-pages-label">of 1</span>
+          <button type="submit" class="page-btn">Go</button>
+        </form>
+
+        <button type="button" class="page-btn" id="next-page">Next →</button>
+      </nav>
+    </main>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>
