@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Customize your course search settings." />
+    <meta name="description" content="Search and filter CODM weapon builds." />
     <title>Search Settings</title>
     <link rel="stylesheet" href="./static.css" />
   </head>
@@ -12,98 +12,137 @@
       <a class="brand" href="./index.html" aria-label="Course Search home">
         <img src="./assets/logo.png" alt="" />
       </a>
-      <a class="settings-link is-current" href="./settings.html" aria-current="page">
-        <img src="./assets/settings_logo.png" alt="" />
-        <span>Search settings</span>
-      </a>
+      <div class="header-actions">
+        <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
+        <a class="settings-link" href="./settings.html">
+          <img src="./assets/settings_logo.png" alt="" />
+          <span>Search settings</span>
+        </a>
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+      </div>
     </header>
 
     <main class="settings-shell">
       <section class="settings-intro">
         <a class="back-link" href="./index.html">← Back to search</a>
         <p class="eyebrow">Personalize your results</p>
-        <h1>Search settings</h1>
+        <h1>Search &amp; Filter Builds</h1>
         <p>
-          Choose how the library searches and sorts your results. Your choices
-          are saved in this browser.
+          Search by build title or gun name, choose a weapon class and sort order,
+          and click Submit to view matching loadouts below.
         </p>
       </section>
 
-      <div class="settings-layout">
-        <form class="settings-panel" id="settings-form">
-          <div class="field">
-            <label for="scope">Gun type</label>
-            <p>Filter builds by weapon class.</p>
-            <select id="scope" name="scope">
-              <option value="All">All gun types</option>
-              <option value="Assault">Assault</option>
-              <option value="SMG">SMG</option>
-              <option value="LMG">LMG</option>
-              <option value="Shotgun">Shotgun</option>
-              <option value="Sniper">Sniper</option>
-              <option value="Marksman">Marksman</option>
-            </select>
+      <form class="settings-panel" id="settings-form" style="margin-top: 42px;">
+        <div class="field">
+          <label for="search-input">Search</label>
+          <p>Search by build title, gun name, or weapon class.</p>
+          <div class="search-box">
+            <img src="./assets/search_bar_logo.png" alt="" />
+            <input
+              id="search-input"
+              name="query"
+              type="search"
+              placeholder="Search builds or guns..."
+              autocomplete="off"
+            />
           </div>
+        </div>
 
-          <div class="field">
-            <label for="sort">Sort builds by</label>
-            <p>Set the default order for build cards.</p>
-            <select id="sort" name="sort">
-              <option value="rating">Highest rated</option>
-              <option value="az">A–Z</option>
-              <option value="newest">Newest first</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="scope">Gun type</label>
+          <p>Filter builds by weapon class.</p>
+          <select id="scope" name="scope">
+            <option value="All">All gun types</option>
+            <option value="Assault">Assault</option>
+            <option value="SMG">SMG</option>
+            <option value="LMG">LMG</option>
+            <option value="Shotgun">Shotgun</option>
+            <option value="Sniper">Sniper</option>
+            <option value="Marksman">Marksman</option>
+          </select>
+        </div>
 
-          <div class="field">
-            <label for="results-count">Results per page</label>
-            <p>Control how many results are shown at once.</p>
-            <select id="results-count" name="resultsCount">
-              <option value="12">12 results</option>
-              <option value="24">24 results</option>
-              <option value="48">48 results</option>
-            </select>
-          </div>
+        <div class="field">
+          <label for="sort">Sort builds by</label>
+          <p>Set the order for build cards.</p>
+          <select id="sort" name="sort">
+            <option value="rating">Highest rated</option>
+            <option value="az">A–Z</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </div>
 
-          <label class="toggle-row" for="exact-match">
-            <span>
-              <strong>Exact phrase matching</strong>
-              <small>Only include results containing your complete phrase.</small>
-            </span>
-            <input id="exact-match" name="exactMatch" type="checkbox" />
-            <span class="toggle" aria-hidden="true"></span>
-          </label>
+        <div class="field">
+          <label for="results-count">Results per page</label>
+          <p>Control how many results are shown at once.</p>
+          <select id="results-count" name="resultsCount">
+            <option value="12">12 results</option>
+            <option value="24">24 results</option>
+            <option value="48">48 results</option>
+          </select>
+        </div>
 
-          <div class="form-actions">
-            <button class="primary-button" type="submit">Save settings</button>
-            <button class="text-button" id="reset-settings" type="button">Reset</button>
-          </div>
-          <p class="save-message" id="save-message" aria-live="polite"></p>
+        <label class="toggle-row" for="exact-match">
+          <span>
+            <strong>Exact phrase matching</strong>
+            <small>Only include results matching your exact title or gun name.</small>
+          </span>
+          <input id="exact-match" name="exactMatch" type="checkbox" />
+          <span class="toggle" aria-hidden="true"></span>
+        </label>
+
+        <div class="form-actions">
+          <button class="primary-button" type="submit">Submit</button>
+          <button class="text-button" id="reset-settings" type="button">Reset</button>
+        </div>
+        <p class="search-summary" id="search-summary" aria-live="polite"></p>
+      </form>
+
+      <section class="card-grid" id="results" aria-label="Weapon builds"></section>
+
+      <nav class="pagination" id="pagination" aria-label="Build pages">
+        <button type="button" class="page-btn" id="prev-page">← Prev</button>
+
+        <form class="page-jump" id="page-jump-form">
+          <label for="page-input">Page</label>
+          <input id="page-input" type="number" min="1" value="1" aria-label="Page number" />
+          <span id="total-pages-label">of 1</span>
+          <button type="submit" class="page-btn">Go</button>
         </form>
 
-        <aside class="settings-preview" aria-labelledby="preview-heading">
-          <p class="eyebrow">Preview</p>
-          <h2 id="preview-heading">Try your search</h2>
-          <form class="search-form compact" id="search-form" role="search">
-            <label class="search-box" for="search-input">
-              <img src="./assets/search_bar_logo.png" alt="" />
-              <input
-                id="search-input"
-                name="query"
-                type="search"
-                placeholder="Search ..."
-                autocomplete="off"
-              />
-              <img src="./assets/settings_logo.png" alt="" />
-            </label>
-            <button class="submit-button" type="submit">Submit</button>
-          </form>
-          <p class="preview-copy" id="search-summary">
-            Your saved settings will be used on the search page.
-          </p>
-        </aside>
-      </div>
+        <button type="button" class="page-btn" id="next-page">Next →</button>
+      </nav>
     </main>
+    <div class="auth-modal" id="auth-modal" hidden>
+      <div class="auth-backdrop" id="auth-backdrop"></div>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <button type="button" class="auth-close" id="auth-close" aria-label="Close">×</button>
+        <p class="eyebrow">Account</p>
+        <h2 id="auth-modal-title">Log in</h2>
+        <p class="auth-notice" id="auth-notice"></p>
+
+        <form id="auth-form">
+          <div class="auth-field">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" name="username" type="text" required autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-tag">Tag <small>(required for sign up)</small></label>
+            <input id="auth-tag" name="tag" type="text" placeholder="e.g. PRO" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <p class="auth-error" id="auth-error" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="auth-submit-btn">Log in</button>
+            <button type="button" class="text-button" id="auth-toggle-mode">Need an account? Sign up</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <script type="module" src="./script.js"></script>
   </body>

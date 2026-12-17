@@ -692,3 +692,149 @@ p {
   opacity: 0.4;
   cursor: not-allowed;
 }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 0 80px;
+}
+
+.page-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.page-jump input {
+  width: 64px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.page-btn {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.page-btn:hover:not(:disabled) {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-actions button.settings-link {
+  background: transparent;
+  cursor: pointer;
+}
+
+.settings-link.is-active {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.auth-modal[hidden] {
+  display: none;
+}
+
+.auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 11, 38, 0.55);
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 420px);
+  padding: 32px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(13, 11, 38, 0.24);
+}
+
+.auth-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.auth-card h2 {
+  margin-bottom: 8px;
+  font-family: "Inter:Bold", Arial, sans-serif;
+  font-size: 28px;
+}
+
+.auth-notice {
+  margin-bottom: 18px;
+  color: #6c697c;
+  font-size: 13px;
+}
+
+.auth-field {
+  margin-bottom: 16px;
+}
+
+.auth-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: "Inter:Bold", Arial, sans-serif;
+  font-size: 13px;
+}
+
+.auth-field small {
+  font-weight: 400;
+  color: #7d7a8b;
+}
+
+.auth-field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d8d6df;
+  border-radius: 8px;
+}
+
+.auth-error {
+  min-height: 18px;
+  margin: 4px 0 14px;
+  color: var(--coral);
+  font-size: 13px;
+}

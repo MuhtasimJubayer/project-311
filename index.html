@@ -15,10 +15,14 @@
       <a class="brand" href="./index.html" aria-label="Course Search home">
         <img src="./assets/logo.png" alt="" />
       </a>
-      <a class="settings-link" href="./settings.html">
-        <img src="./assets/settings_logo.png" alt="" />
-        <span>Search settings</span>
-      </a>
+      <div class="header-actions">
+        <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
+        <a class="settings-link" href="./settings.html">
+          <img src="./assets/settings_logo.png" alt="" />
+          <span>Search settings</span>
+        </a>
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+      </div>
     </header>
 
     <main class="home-shell">
@@ -62,6 +66,36 @@
         <button type="button" class="page-btn" id="next-page">Next →</button>
       </nav>
     </main>
+
+    <div class="auth-modal" id="auth-modal" hidden>
+  <div class="auth-backdrop" id="auth-backdrop"></div>
+  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <button type="button" class="auth-close" id="auth-close" aria-label="Close">×</button>
+    <p class="eyebrow">Account</p>
+    <h2 id="auth-modal-title">Log in</h2>
+    <p class="auth-notice" id="auth-notice"></p>
+
+    <form id="auth-form">
+      <div class="auth-field">
+        <label for="auth-username">Username</label>
+        <input id="auth-username" name="username" type="text" required autocomplete="username" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-tag">Tag <small>(required for sign up)</small></label>
+        <input id="auth-tag" name="tag" type="text" placeholder="e.g. PRO" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" required autocomplete="current-password" />
+      </div>
+      <p class="auth-error" id="auth-error" aria-live="polite"></p>
+      <div class="form-actions">
+        <button type="submit" class="primary-button" id="auth-submit-btn">Log in</button>
+        <button type="button" class="text-button" id="auth-toggle-mode">Need an account? Sign up</button>
+      </div>
+    </form>
+  </div>
+</div>
 
     <script type="module" src="./script.js"></script>
   </body>
