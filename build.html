@@ -22,7 +22,6 @@
           <img src="./assets/settings_logo.png" alt="" />
           <span>Search settings</span>
         </a>
-        
       </div>
     </header>
 
@@ -33,25 +32,35 @@
 
       <article id="detail-content" hidden>
         <section class="detail-hero">
-            <div class="detail-rating-row">
-            <span class="detail-rating-badge" id="detail-rating"></span>
-            <span class="detail-meta" id="detail-reviews"></span>
-            <button
-              type="button"
-              class="favorite-btn"
-              id="favorite-btn"
-              aria-pressed="false"
-            >
-              ☆ Favorite
-            </button>
-          </div>
-          <p class="detail-action-msg" id="favorite-message" aria-live="polite"></p>
-          <p class="eyebrow" id="detail-eyebrow"></p>
-          <h1 id="detail-title"></h1>
-          <p class="detail-creator" id="detail-creator"></p>
-          <div class="detail-rating-row">
-            <span class="detail-rating-badge" id="detail-rating"></span>
-            <span class="detail-meta" id="detail-reviews"></span>
+          <div class="detail-hero-grid">
+            <div class="detail-hero-copy">
+              <div class="detail-rating-row">
+                <span class="detail-rating-badge" id="detail-rating"></span>
+                <span class="detail-meta" id="detail-reviews"></span>
+                <button
+                  type="button"
+                  class="favorite-btn"
+                  id="favorite-btn"
+                  aria-pressed="false"
+                >
+                  ☆ Favorite
+                </button>
+              </div>
+              <p class="detail-action-msg" id="favorite-message" aria-live="polite"></p>
+              <p class="eyebrow" id="detail-eyebrow"></p>
+              <h1 id="detail-title"></h1>
+              <p class="detail-creator" id="detail-creator"></p>
+            </div>
+            <div class="detail-media" id="detail-media">
+              <img
+                class="detail-gun-img"
+                id="detail-gun-img"
+                src=""
+                alt=""
+                hidden
+              />
+              <span class="detail-media-fallback" id="detail-media-fallback">Weapon render</span>
+            </div>
           </div>
         </section>
 

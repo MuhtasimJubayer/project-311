@@ -13,13 +13,14 @@
         <img src="./assets/logo.png" alt="" />
       </a>
       <div class="header-actions">
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+        <button type="button" class="settings-link" id="logout-btn" hidden>Logout</button>
         <button type="button" class="settings-link" id="post-build-btn">Post build</button>
         <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
-        <a class="settings-link" href="./settings.html">
+        <a class="settings-link is-current" href="./settings.html">
           <img src="./assets/settings_logo.png" alt="" />
           <span>Search settings</span>
         </a>
-        <button type="button" class="settings-link" id="auth-btn">Login</button>
       </div>
     </header>
 
@@ -35,12 +36,6 @@
       </section>
 
       <form class="settings-panel" id="settings-form" style="margin-top: 42px;">
-        <select id="sort" name="sort">
-            <option value="rating">Highest rated</option>
-            <option value="favorites">Most favorited</option>
-            <option value="az">A–Z</option>
-            <option value="newest">Newest first</option>
-          </select>
         <div class="field">
           <label for="search-input">Search</label>
           <p>Search by build title, gun name, or weapon class.</p>
@@ -75,6 +70,7 @@
           <p>Set the order for build cards.</p>
           <select id="sort" name="sort">
             <option value="rating">Highest rated</option>
+            <option value="favorites">Most favorited</option>
             <option value="az">A–Z</option>
             <option value="newest">Newest first</option>
           </select>

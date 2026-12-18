@@ -495,8 +495,22 @@ async function loadBuildsPage(page = 1) {
           .map((build) => {
             const ratingText = build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings";
             const favText = `♥ ${build.favorite_count}`;
+            const rawImg = String(build.img || "").trim();
+            const imgHtml = isSafeImageSrc(rawImg)
+              ? `<div class="card-media">
+                   <img
+                     class="card-gun-img"
+                     src="${escapeHtml(rawImg)}"
+                     data-raw-src="${escapeHtml(rawImg)}"
+                     alt="${escapeHtml(build.gun_name)} weapon render"
+                   />
+                 </div>`
+              : `<div class="card-media card-media--empty">
+                   <span>${escapeHtml(build.gun_type)}</span>
+                 </div>`;
             return `
               <a class="feature-card" href="./build.html?build_id=${encodeURIComponent(build.build_id)}" data-build-id="${build.build_id}">
+                ${imgHtml}
                 <h2 class="card-title">${escapeHtml(build.title)}</h2>
                 <p class="card-gun">${escapeHtml(build.gun_name)} (${escapeHtml(build.gun_type)}) · By ${escapeHtml(build.creator_name)} · ${build.views.toLocaleString()} views</p>
                 <span class="card-rating">${ratingText} · ${favText}</span>
@@ -505,6 +519,16 @@ async function loadBuildsPage(page = 1) {
           })
           .join("")
       : `<p>${emptyMsg}</p>`;
+
+    results.querySelectorAll("img.card-gun-img").forEach((img) => {
+      img.addEventListener("error", () => {
+        const media = img.closest(".card-media");
+        if (media) {
+          media.classList.add("card-media--empty");
+          media.innerHTML = `<span>No image</span>`;
+        }
+      });
+    });
 
     if (summary) {
       const tags = [];
@@ -528,6 +552,33 @@ async function loadBuildsPage(page = 1) {
     console.error("Error loading builds:", err);
     results.innerHTML = "<p>Failed to load builds.</p>";
   }
+}
+
+function renderDetailGunImage(build) {
+  const imgEl = document.querySelector("#detail-gun-img");
+  const fallbackEl = document.querySelector("#detail-media-fallback");
+  if (!imgEl || !fallbackEl) return;
+
+  const rawImg = String(build.img || "").trim();
+  if (!isSafeImageSrc(rawImg)) {
+    imgEl.hidden = true;
+    imgEl.removeAttribute("src");
+    fallbackEl.hidden = false;
+    fallbackEl.textContent = build.gun_name || "Weapon render";
+    return;
+  }
+
+  imgEl.alt = `${build.gun_name || "Weapon"} render`;
+  imgEl.onerror = () => {
+    imgEl.hidden = true;
+    fallbackEl.hidden = false;
+    fallbackEl.textContent = build.gun_name || "No image";
+  };
+  imgEl.onload = () => {
+    fallbackEl.hidden = true;
+    imgEl.hidden = false;
+  };
+  imgEl.src = rawImg;
 }
 
 async function loadBuildDetail({ countView = false } = {}) {
@@ -561,6 +612,7 @@ async function loadBuildDetail({ countView = false } = {}) {
     document.querySelector("#detail-eyebrow").textContent = `${build.gun_name} · ${build.gun_type}`;
     document.querySelector("#detail-title").textContent = build.title;
     document.querySelector("#detail-creator").textContent = `Created by ${build.creator_name}#${build.creator_tag}`;
+    renderDetailGunImage(build);
     document.querySelector("#detail-rating").textContent =
       build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings yet";
     document.querySelector("#detail-reviews").textContent =

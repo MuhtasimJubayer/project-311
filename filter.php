@@ -106,7 +106,7 @@ $offset = ($page - 1) * $limit;
 $sql = "
     SELECT
         b.build_id, b.title, b.share_code, b.views,
-        g.name AS gun_name, g.gun_type, g.damage,
+        g.name AS gun_name, g.gun_type, g.damage, g.img,
         u.username AS creator_name, u.tag AS creator_tag,
         ROUND(AVG(r.rating), 1) AS avg_rating,
         COUNT(DISTINCT r.review_id) AS review_count,
@@ -120,7 +120,7 @@ $sql = "
     $where_sql
     GROUP BY
         b.build_id, b.title, b.share_code, b.views,
-        g.name, g.gun_type, g.damage,
+        g.name, g.gun_type, g.damage, g.img,
         u.username, u.tag
     $order_sql
     LIMIT ? OFFSET ?
