@@ -15,7 +15,25 @@ let currentQuery = "";
 let currentUser = null;
 let myBuildsOnly = false;
 let pendingMyBuilds = false;
+let pendingPostBuild = false;
 let authMode = "login";
+
+let postOptionsLoaded = false;
+let postMinAttachments = 1;
+let postMaxAttachments = 5;
+let postSlotOrder = [
+  "Muzzle", "Barrel", "Optic", "Stock",
+  "Perk", "Laser", "Underbarrel", "Ammunition", "Rear Grip",
+];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function readSettings() {
   try {
@@ -108,6 +126,7 @@ async function checkAuthStatus() {
 
 function setupAuth() {
   const authBtn = document.querySelector("#auth-btn");
+  const postBuildBtn = document.querySelector("#post-build-btn");
   const myBuildsBtn = document.querySelector("#my-builds-btn");
   const closeBtn = document.querySelector("#auth-close");
   const backdrop = document.querySelector("#auth-backdrop");
@@ -116,43 +135,62 @@ function setupAuth() {
   const titleEl = document.querySelector("#auth-modal-title");
   const submitBtn = document.querySelector("#auth-submit-btn");
   const errorEl = document.querySelector("#auth-error");
+  const hasResultsGrid = Boolean(document.querySelector("#results"));
+  const isPostPage = Boolean(document.querySelector("#post-build-page"));
 
-  if (authBtn) {
-    authBtn.addEventListener("click", async () => {
-      if (currentUser) {
-        const body = new URLSearchParams({ action: "logout" });
-        await fetch("./auth.php", { method: "POST", body });
-        currentUser = null;
-        myBuildsOnly = false;
-        updateAuthUI();
-        loadBuildsPage(1);
-      } else {
-        pendingMyBuilds = false;
-        openAuthModal("");
-      }
-    });
-  }
-
-  if (myBuildsBtn) {
-    myBuildsBtn.addEventListener("click", () => {
-      if (!currentUser) {
-        pendingMyBuilds = true;
-        openAuthModal("Log in to see your saved build cards.");
-        return;
-      }
-      myBuildsOnly = !myBuildsOnly;
+  authBtn?.addEventListener("click", async () => {
+    if (currentUser) {
+      const body = new URLSearchParams({ action: "logout" });
+      await fetch("./auth.php", { method: "POST", body });
+      currentUser = null;
+      myBuildsOnly = false;
       updateAuthUI();
-      loadBuildsPage(1);
-    });
-  }
+      updatePostBuildAccess();
+      if (hasResultsGrid) loadBuildsPage(1);
+    } else {
+      pendingMyBuilds = false;
+      pendingPostBuild = false;
+      openAuthModal("");
+    }
+  });
+
+  postBuildBtn?.addEventListener("click", () => {
+    if (!currentUser) {
+      pendingMyBuilds = false;
+      pendingPostBuild = true;
+      openAuthModal("Log in to post a new build.");
+      return;
+    }
+    if (!isPostPage) {
+      window.location.href = "./post_build.html";
+    }
+  });
+
+  myBuildsBtn?.addEventListener("click", () => {
+    if (!currentUser) {
+      pendingPostBuild = false;
+      pendingMyBuilds = true;
+      openAuthModal("Log in to see your saved build cards.");
+      return;
+    }
+    if (!hasResultsGrid) {
+      window.location.href = "./index.html?mine=1";
+      return;
+    }
+    myBuildsOnly = !myBuildsOnly;
+    updateAuthUI();
+    loadBuildsPage(1);
+  });
 
   closeBtn?.addEventListener("click", () => {
     pendingMyBuilds = false;
+    pendingPostBuild = false;
     closeAuthModal();
   });
 
   backdrop?.addEventListener("click", () => {
     pendingMyBuilds = false;
+    pendingPostBuild = false;
     closeAuthModal();
   });
 
@@ -187,12 +225,24 @@ function setupAuth() {
       form.reset();
       closeAuthModal();
 
-      if (pendingMyBuilds) {
-        myBuildsOnly = true;
+      if (pendingPostBuild) {
+        pendingPostBuild = false;
+        if (!isPostPage) {
+          window.location.href = "./post_build.html";
+          return;
+        }
+      } else if (pendingMyBuilds) {
         pendingMyBuilds = false;
+        if (!hasResultsGrid) {
+          window.location.href = "./index.html?mine=1";
+          return;
+        }
+        myBuildsOnly = true;
       }
+
       updateAuthUI();
-      loadBuildsPage(1);
+      await updatePostBuildAccess();
+      if (hasResultsGrid) loadBuildsPage(1);
     } catch {
       if (errorEl) errorEl.textContent = "Could not connect to auth.php.";
     }
@@ -234,7 +284,7 @@ async function loadBuildsPage(page = 1) {
     }
 
     if (!response.ok) {
-      results.innerHTML = `<p>${data.error || "Failed to load builds."}</p>`;
+      results.innerHTML = `<p>${escapeHtml(data.error || "Failed to load builds.")}</p>`;
       return;
     }
 
@@ -245,11 +295,11 @@ async function loadBuildsPage(page = 1) {
       ? data.builds
           .map(
             (build) => `
-            <article class="feature-card" data-build-id="${build.build_id}">
-              <h2 class="card-title">${build.title}</h2>
-              <p class="card-gun">${build.gun_name} (${build.gun_type}) · By ${build.creator_name}</p>
+            <a class="feature-card" href="./build.html?build_id=${encodeURIComponent(build.build_id)}" data-build-id="${build.build_id}">
+              <h2 class="card-title">${escapeHtml(build.title)}</h2>
+              <p class="card-gun">${escapeHtml(build.gun_name)} (${escapeHtml(build.gun_type)}) · By ${escapeHtml(build.creator_name)}</p>
               <span class="card-rating">${build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings"}</span>
-            </article>
+            </a>
           `
           )
           .join("")
@@ -272,6 +322,372 @@ async function loadBuildsPage(page = 1) {
     console.error("Error loading builds:", err);
     results.innerHTML = "<p>Failed to load builds.</p>";
   }
+}
+
+async function loadBuildDetail() {
+  const detailRoot = document.querySelector("#build-detail");
+  if (!detailRoot) return;
+
+  const statusEl = document.querySelector("#detail-status");
+  const contentEl = document.querySelector("#detail-content");
+  const buildId = new URLSearchParams(window.location.search).get("build_id") || "";
+
+  if (!/^\d+$/.test(buildId) || Number(buildId) <= 0) {
+    statusEl.textContent = "Invalid or missing build ID.";
+    return;
+  }
+
+  try {
+    const response = await fetch(`./build.php?build_id=${encodeURIComponent(buildId)}`);
+    const build = await response.json();
+
+    if (!response.ok) {
+      statusEl.textContent = build.error || "Build not found.";
+      return;
+    }
+
+    document.title = `${build.title} — Build Details`;
+    document.querySelector("#detail-eyebrow").textContent = `${build.gun_name} · ${build.gun_type}`;
+    document.querySelector("#detail-title").textContent = build.title;
+    document.querySelector("#detail-creator").textContent = `Created by ${build.creator_name}#${build.creator_tag}`;
+    document.querySelector("#detail-rating").textContent =
+      build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings yet";
+    document.querySelector("#detail-reviews").textContent =
+      `${build.review_count} ${build.review_count === 1 ? "review" : "reviews"}`;
+
+    document.querySelector("#detail-damage").textContent = String(build.damage);
+    document.querySelector("#detail-views").textContent = build.views.toLocaleString();
+    document.querySelector("#detail-favorites").textContent = build.favorite_count.toLocaleString();
+
+    const shareCodeEl = document.querySelector("#detail-share-code");
+    const copyBtn = document.querySelector("#copy-share-code");
+    if (build.share_code) {
+      shareCodeEl.textContent = build.share_code;
+      copyBtn.disabled = false;
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(build.share_code);
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => {
+            copyBtn.textContent = "Copy";
+          }, 1500);
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+      });
+    } else {
+      shareCodeEl.textContent = "Not set";
+      copyBtn.disabled = true;
+    }
+
+    const equipped = Array.isArray(build.attachments) ? build.attachments.slice(0, 5) : [];
+    const dotsEl = document.querySelector("#attachment-dots");
+    const countTextEl = document.querySelector("#attachment-count-text");
+
+    if (dotsEl) {
+      dotsEl.innerHTML = Array.from(
+        { length: 5 },
+        (_, i) => `<span class="attachment-dot${i < equipped.length ? " is-filled" : ""}"></span>`
+      ).join("");
+    }
+    if (countTextEl) {
+      countTextEl.textContent = `${equipped.length} / 5`;
+    }
+
+    const attachmentList = document.querySelector("#detail-attachments");
+    attachmentList.innerHTML = equipped.length
+      ? equipped
+          .map((att) => {
+            const slotLabel = att.slot_name || att.category || "Attachment";
+            return `
+              <li class="attachment-item">
+                <span class="attachment-slot">${escapeHtml(slotLabel)}</span>
+                <div class="attachment-info">
+                  <strong>${escapeHtml(att.name)}</strong>
+                </div>
+                <code class="attachment-code">${escapeHtml(att.code)}</code>
+              </li>
+            `;
+          })
+          .join("")
+      : `<li class="attachment-empty">No attachments equipped for this build.</li>`;
+
+    statusEl.hidden = true;
+    contentEl.hidden = false;
+  } catch (err) {
+    console.error("Error loading build details:", err);
+    statusEl.textContent = "Failed to load build details.";
+  }
+}
+
+function syncPostAttachmentCounter() {
+  const slotsContainer = document.querySelector("#attachment-slots");
+  const dotsEl = document.querySelector("#post-attachment-dots");
+  const countEl = document.querySelector("#post-attachment-count");
+  if (!slotsContainer) return;
+
+  const selects = [...slotsContainer.querySelectorAll("select[data-slot-select]")];
+  const selectedCount = selects.filter((sel) => sel.value !== "").length;
+
+  if (dotsEl) {
+    dotsEl.innerHTML = Array.from(
+      { length: postMaxAttachments },
+      (_, i) => `<span class="attachment-dot${i < selectedCount ? " is-filled" : ""}"></span>`
+    ).join("");
+  }
+  if (countEl) {
+    countEl.textContent = `${selectedCount} / ${postMaxAttachments}`;
+  }
+
+  // Prevent picking more than 5 attachments
+  const atLimit = selectedCount >= postMaxAttachments;
+  selects.forEach((sel) => {
+    sel.disabled = atLimit && sel.value === "";
+  });
+}
+
+async function loadPostBuildOptions() {
+  if (postOptionsLoaded) return;
+  const gunSelect = document.querySelector("#post-gun");
+  const commSelect = document.querySelector("#post-community");
+  const errorEl = document.querySelector("#post-error");
+  if (!gunSelect) return;
+
+  try {
+    const res = await fetch("./create_build.php");
+    const data = await res.json();
+    if (!res.ok) {
+      if (errorEl) errorEl.textContent = data.error || "Failed to load guns.";
+      return;
+    }
+
+    if (Array.isArray(data.slot_order)) postSlotOrder = data.slot_order;
+    if (Number.isInteger(data.min_attachments)) postMinAttachments = data.min_attachments;
+    if (Number.isInteger(data.max_attachments)) postMaxAttachments = data.max_attachments;
+
+    gunSelect.innerHTML = `<option value="">Select a gun...</option>` +
+      data.guns
+        .map(
+          (g) => `<option value="${g.gun_id}">${escapeHtml(g.name)} (${escapeHtml(g.gun_type)})</option>`
+        )
+        .join("");
+
+    if (commSelect && Array.isArray(data.communities)) {
+      commSelect.innerHTML = `<option value="">None</option>` +
+        data.communities
+          .map(
+            (c) => `<option value="${c.community_id}">${escapeHtml(c.name)}</option>`
+          )
+          .join("");
+      if (data.communities.length === 1) {
+        commSelect.value = String(data.communities[0].community_id);
+      }
+    }
+
+    postOptionsLoaded = true;
+  } catch {
+    if (errorEl) errorEl.textContent = "Could not load form options from create_build.php.";
+  }
+}
+
+async function loadGunAttachmentSlots(gunId) {
+  const slotsContainer = document.querySelector("#attachment-slots");
+  const hintEl = document.querySelector("#post-attachment-hint");
+  if (!slotsContainer) return;
+
+  if (!gunId) {
+    slotsContainer.innerHTML = `<p class="slot-hint">Select a gun first to view available attachment slots.</p>`;
+    if (hintEl) hintEl.textContent = "Pick a gun above to load its compatible Gunsmith slots.";
+    syncPostAttachmentCounter();
+    return;
+  }
+
+  slotsContainer.innerHTML = `<p class="slot-hint">Loading compatible attachments...</p>`;
+
+  try {
+    const res = await fetch(`./create_build.php?gun_id=${encodeURIComponent(gunId)}`);
+    const data = await res.json();
+    if (!res.ok) {
+      slotsContainer.innerHTML = `<p class="slot-hint">${escapeHtml(data.error || "Failed to load attachments.")}</p>`;
+      syncPostAttachmentCounter();
+      return;
+    }
+
+    const bySlot = new Map();
+    for (const att of data.attachments || []) {
+      const slot = att.slot_name || "Other";
+      if (!bySlot.has(slot)) bySlot.set(slot, []);
+      bySlot.get(slot).push(att);
+    }
+
+    const orderedSlots = [...bySlot.keys()].sort((a, b) => {
+      const ia = postSlotOrder.indexOf(a);
+      const ib = postSlotOrder.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    if (!orderedSlots.length) {
+      slotsContainer.innerHTML = `<p class="slot-hint">No compatible attachments found for this gun.</p>`;
+      syncPostAttachmentCounter();
+      return;
+    }
+
+    if (hintEl) {
+      hintEl.textContent = `Choose ${postMinAttachments} to ${postMaxAttachments} attachments (one per slot).`;
+    }
+
+    slotsContainer.innerHTML = orderedSlots
+      .map((slotName, idx) => {
+        const selectId = `slot-select-${idx}`;
+        const options = bySlot
+          .get(slotName)
+          .map(
+            (att) =>
+              `<option value="${att.attachment_id}">${escapeHtml(att.name)} (${escapeHtml(att.code)})</option>`
+          )
+          .join("");
+        return `
+          <div class="slot-field">
+            <label for="${selectId}">${escapeHtml(slotName)}</label>
+            <select id="${selectId}" data-slot-select data-slot-name="${escapeHtml(slotName)}">
+              <option value="">— None —</option>
+              ${options}
+            </select>
+          </div>
+        `;
+      })
+      .join("");
+
+    slotsContainer.querySelectorAll("select[data-slot-select]").forEach((sel) => {
+      sel.addEventListener("change", syncPostAttachmentCounter);
+    });
+
+    syncPostAttachmentCounter();
+  } catch {
+    slotsContainer.innerHTML = `<p class="slot-hint">Could not load attachments for this gun.</p>`;
+    syncPostAttachmentCounter();
+  }
+}
+
+async function updatePostBuildAccess() {
+  const page = document.querySelector("#post-build-page");
+  if (!page) return;
+
+  const promptEl = document.querySelector("#post-login-prompt");
+  const formEl = document.querySelector("#post-build-form");
+
+  if (!currentUser) {
+    if (promptEl) promptEl.hidden = false;
+    if (formEl) formEl.hidden = true;
+    return;
+  }
+
+  if (promptEl) promptEl.hidden = true;
+  if (formEl) formEl.hidden = false;
+  await loadPostBuildOptions();
+  syncPostAttachmentCounter();
+}
+
+function setupPostBuild() {
+  const page = document.querySelector("#post-build-page");
+  if (!page) return;
+
+  const form = document.querySelector("#post-build-form");
+  const gunSelect = document.querySelector("#post-gun");
+  const resetBtn = document.querySelector("#post-reset-btn");
+  const submitBtn = document.querySelector("#post-submit-btn");
+  const errorEl = document.querySelector("#post-error");
+  const openLoginBtn = document.querySelector("#post-open-login");
+
+  openLoginBtn?.addEventListener("click", () => {
+    pendingMyBuilds = false;
+    pendingPostBuild = true;
+    openAuthModal("Log in to post a new build.");
+  });
+
+  gunSelect?.addEventListener("change", () => {
+    if (errorEl) errorEl.textContent = "";
+    loadGunAttachmentSlots(gunSelect.value);
+  });
+
+  resetBtn?.addEventListener("click", () => {
+    form.reset();
+    if (errorEl) errorEl.textContent = "";
+    loadGunAttachmentSlots("");
+  });
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (errorEl) errorEl.textContent = "";
+
+    const title = document.querySelector("#post-title").value.trim();
+    const gunId = gunSelect.value;
+    const shareCode = document.querySelector("#post-share-code").value.trim();
+    const commId = document.querySelector("#post-community").value;
+    const selectedAttachments = [...document.querySelectorAll("#attachment-slots select[data-slot-select]")]
+      .map((sel) => sel.value)
+      .filter((val) => val !== "")
+      .map((val) => Number(val));
+
+    if (!title) {
+      errorEl.textContent = "Please enter a build title.";
+      return;
+    }
+    if (!gunId) {
+      errorEl.textContent = "Please select a gun.";
+      return;
+    }
+    if (selectedAttachments.length < postMinAttachments) {
+      const noun = postMinAttachments === 1 ? "attachment" : "attachments";
+      errorEl.textContent = `Please select at least ${postMinAttachments} ${noun}.`;
+      return;
+    }
+    if (selectedAttachments.length > postMaxAttachments) {
+      errorEl.textContent = `You can equip at most ${postMaxAttachments} attachments.`;
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Posting...";
+
+    try {
+      const res = await fetch("./create_build.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          gun_id: Number(gunId),
+          share_code: shareCode,
+          community_id: commId === "" ? null : Number(commId),
+          attachments: selectedAttachments,
+        }),
+      });
+      const data = await res.json();
+
+      if (res.status === 401 && data.auth_required) {
+        currentUser = null;
+        pendingPostBuild = true;
+        updateAuthUI();
+        await updatePostBuildAccess();
+        openAuthModal("Your session expired. Log in to post your build.");
+        return;
+      }
+
+      if (!res.ok) {
+        errorEl.textContent = data.error || "Failed to post build.";
+        return;
+      }
+
+      window.location.href = `./build.html?build_id=${encodeURIComponent(data.build_id)}`;
+    } catch {
+      errorEl.textContent = "Could not connect to create_build.php.";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Post build";
+    }
+  });
+
+  syncPostAttachmentCounter();
 }
 
 function setupSearch() {
@@ -316,6 +732,15 @@ function setupSettings() {
   [scope, sort, exactMatch].forEach((el) => {
     el.addEventListener("change", () => loadBuildsPage(1));
   });
+
+  if (searchInput) {
+    searchInput.addEventListener("search", () => {
+      if (searchInput.value.trim() === "" && currentQuery !== "") {
+        currentQuery = "";
+        loadBuildsPage(1);
+      }
+    });
+  }
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -363,4 +788,27 @@ setupAuth();
 setupSettings();
 setupSearch();
 setupPagination();
-checkAuthStatus().then(() => loadBuildsPage(1));
+setupPostBuild();
+
+checkAuthStatus().then(async () => {
+  if (document.querySelector("#results")) {
+    if (new URLSearchParams(window.location.search).get("mine") === "1") {
+      if (currentUser) {
+        myBuildsOnly = true;
+        updateAuthUI();
+      } else {
+        pendingMyBuilds = true;
+        openAuthModal("Log in to see your saved build cards.");
+      }
+    }
+    loadBuildsPage(1);
+  }
+  loadBuildDetail();
+  if (document.querySelector("#post-build-page")) {
+    await updatePostBuildAccess();
+    if (!currentUser) {
+      pendingPostBuild = true;
+      openAuthModal("Log in to post a new build.");
+    }
+  }
+});

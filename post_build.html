@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Post a new CODM weapon build." />
+    <title>Post Build</title>
+    <link rel="stylesheet" href="./static.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Course Search home">
+        <img src="./assets/logo.png" alt="" />
+      </a>
+      <div class="header-actions">
+        <button type="button" class="settings-link is-current" id="post-build-btn">Post build</button>
+        <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
+        <a class="settings-link" href="./settings.html">
+          <img src="./assets/settings_logo.png" alt="" />
+          <span>Search settings</span>
+        </a>
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+      </div>
+    </header>
+
+    <main class="settings-shell" id="post-build-page">
+      <section class="settings-intro">
+        <a class="back-link" href="./index.html">← Back to builds</a>
+        <p class="eyebrow">Share your loadout</p>
+        <h1>Post a new build</h1>
+        <p>
+          Pick a weapon, give your build a name, and equip its Gunsmith
+          attachments (1 to 5 slots, one attachment per slot).
+        </p>
+      </section>
+
+      <section class="settings-panel post-login-prompt" id="post-login-prompt" hidden>
+        <h2>Log in required</h2>
+        <p>You need to be logged in to publish a weapon build.</p>
+        <button type="button" class="primary-button" id="post-open-login">Log in / Sign up</button>
+      </section>
+
+      <form class="settings-panel" id="post-build-form" hidden style="margin-top: 42px;">
+        <div class="field">
+          <label for="post-title">Build title</label>
+          <p>Give your loadout a short, clear name (e.g. AK-47 BR Beam).</p>
+          <input
+            id="post-title"
+            name="title"
+            type="text"
+            maxlength="150"
+            required
+            placeholder="e.g. QQ9 Ranked Rush"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field">
+          <label for="post-gun">Gun</label>
+          <p>Choosing a gun loads only attachments compatible with it.</p>
+          <select id="post-gun" name="gun_id" required>
+            <option value="">Select a gun...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="post-share-code">Share code (optional)</label>
+          <p>Leave blank if you don't have a Gunsmith share code yet.</p>
+          <input
+            id="post-share-code"
+            name="share_code"
+            type="text"
+            maxlength="100"
+            placeholder="e.g. CODM-QQ9-101"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field">
+          <label for="post-community">Community (optional)</label>
+          <p>Choose which community this build belongs to.</p>
+          <select id="post-community" name="community_id">
+            <option value="">None</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="attachments-header">
+            <div>
+              <label for="attachment-slots">Attachments (required)</label>
+              <p id="post-attachment-hint" style="margin-bottom: 0;">
+                Pick a gun above to load its compatible Gunsmith slots.
+              </p>
+            </div>
+            <div class="attachment-counter" aria-label="Selected attachments out of 5">
+              <span class="attachment-dots" id="post-attachment-dots" aria-hidden="true"></span>
+              <span id="post-attachment-count">0 / 5</span>
+            </div>
+          </div>
+
+          <div class="slot-grid" id="attachment-slots">
+            <p class="slot-hint">Select a gun first to view available attachment slots.</p>
+          </div>
+        </div>
+
+        <p class="post-error" id="post-error" aria-live="polite"></p>
+
+        <div class="form-actions">
+          <button type="submit" class="primary-button" id="post-submit-btn">Post build</button>
+          <button type="button" class="text-button" id="post-reset-btn">Clear form</button>
+        </div>
+      </form>
+    </main>
+
+    <div class="auth-modal" id="auth-modal" hidden>
+      <div class="auth-backdrop" id="auth-backdrop"></div>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <button type="button" class="auth-close" id="auth-close" aria-label="Close">×</button>
+        <p class="eyebrow">Account</p>
+        <h2 id="auth-modal-title">Log in</h2>
+        <p class="auth-notice" id="auth-notice"></p>
+
+        <form id="auth-form">
+          <div class="auth-field">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" name="username" type="text" required autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-tag">Tag <small>(required for sign up)</small></label>
+            <input id="auth-tag" name="tag" type="text" placeholder="e.g. PRO" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <p class="auth-error" id="auth-error" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="auth-submit-btn">Log in</button>
+            <button type="button" class="text-button" id="auth-toggle-mode">Need an account? Sign up</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>

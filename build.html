@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CODM weapon build details and attachments." />
+    <title>Build Details</title>
+    <link rel="stylesheet" href="./static.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Course Search home">
+        <img src="./assets/logo.png" alt="" />
+      </a>
+      <div class="header-actions">
+        <button type="button" class="settings-link" id="post-build-btn">Post build</button>
+        <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
+        <a class="settings-link" href="./settings.html">
+          <img src="./assets/settings_logo.png" alt="" />
+          <span>Search settings</span>
+        </a>
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+      </div>
+    </header>
+
+    <main class="settings-shell" id="build-detail">
+      <a class="back-link" href="./index.html">← Back to builds</a>
+
+      <p class="detail-status" id="detail-status">Loading build details...</p>
+
+      <article id="detail-content" hidden>
+        <section class="detail-hero">
+          <p class="eyebrow" id="detail-eyebrow"></p>
+          <h1 id="detail-title"></h1>
+          <p class="detail-creator" id="detail-creator"></p>
+          <div class="detail-rating-row">
+            <span class="detail-rating-badge" id="detail-rating"></span>
+            <span class="detail-meta" id="detail-reviews"></span>
+          </div>
+        </section>
+
+        <section class="detail-stats" aria-label="Build statistics">
+          <div class="stat-card">
+            <small>Damage</small>
+            <strong id="detail-damage">—</strong>
+          </div>
+          <div class="stat-card">
+            <small>Views</small>
+            <strong id="detail-views">—</strong>
+          </div>
+          <div class="stat-card">
+            <small>Favorites</small>
+            <strong id="detail-favorites">—</strong>
+          </div>
+          <div class="stat-card stat-card-wide">
+            <small>Share code</small>
+            <div class="share-code-row">
+              <code id="detail-share-code">—</code>
+              <button type="button" class="page-btn" id="copy-share-code">Copy</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-panel" aria-labelledby="attachments-heading">
+          <div class="attachments-header">
+            <div>
+              <p class="eyebrow">Gunsmith</p>
+              <h2 id="attachments-heading">Equipped Attachments</h2>
+            </div>
+            <div class="attachment-counter" aria-label="Attachments equipped out of 5">
+              <span class="attachment-dots" id="attachment-dots" aria-hidden="true"></span>
+              <span id="attachment-count-text">0 / 5</span>
+            </div>
+          </div>
+          <ul class="attachment-list" id="detail-attachments"></ul>
+        </section>
+      </article>
+    </main>
+
+    <div class="auth-modal" id="auth-modal" hidden>
+      <div class="auth-backdrop" id="auth-backdrop"></div>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <button type="button" class="auth-close" id="auth-close" aria-label="Close">×</button>
+        <p class="eyebrow">Account</p>
+        <h2 id="auth-modal-title">Log in</h2>
+        <p class="auth-notice" id="auth-notice"></p>
+
+        <form id="auth-form">
+          <div class="auth-field">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" name="username" type="text" required autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-tag">Tag <small>(required for sign up)</small></label>
+            <input id="auth-tag" name="tag" type="text" placeholder="e.g. PRO" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <p class="auth-error" id="auth-error" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="auth-submit-btn">Log in</button>
+            <button type="button" class="text-button" id="auth-toggle-mode">Need an account? Sign up</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>

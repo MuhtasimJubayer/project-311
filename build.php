@@ -45,11 +45,20 @@ if (isset($_GET['build_id'])) {
     }
 
     $att_stmt = $db->prepare("
-        SELECT ba.slot_number, a.code, a.name AS attachment_name, a.category
+        SELECT
+            ba.slot_name,
+            a.code,
+            a.name AS attachment_name,
+            a.category
         FROM codmobile_loadouts.build_attachments ba
         JOIN codmobile_loadouts.attachments a ON a.attachment_id = ba.attachment_id
         WHERE ba.build_id = ?
-        ORDER BY ba.slot_number ASC
+        ORDER BY FIELD(
+            ba.slot_name,
+            'Muzzle', 'Barrel', 'Optic', 'Stock',
+            'Perk', 'Laser', 'Underbarrel', 'Ammunition', 'Rear Grip'
+        ) ASC
+        LIMIT 5
     ");
     $att_stmt->bind_param('i', $build_id);
     $att_stmt->execute();
@@ -58,13 +67,14 @@ if (isset($_GET['build_id'])) {
     $attachments = [];
     while ($row = $att_res->fetch_assoc()) {
         $attachments[] = [
-            'slot'     => (int)$row['slot_number'],
-            'code'     => $row['code'],
-            'name'     => $row['attachment_name'],
-            'category' => $row['category'],
+            'slot_name' => $row['slot_name'],
+            'code'      => $row['code'],
+            'name'      => $row['attachment_name'],
+            'category'  => $row['category'],
         ];
     }
     $att_stmt->close();
+
 
     $build['build_id']       = (int)$build['build_id'];
     $build['views']          = (int)$build['views'];
