@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 16, 2026 at 07:42 PM
+-- Generation Time: Dec 18, 2026 at 01:21 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -41,9 +41,9 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `username`, `tag`, `password_hash`, `role`, `created`) VALUES
-(1, 'codm_admin', 'ADM01', '$2y$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'admin', '2026-12-11 00:23:58'),
-(2, 'ghost_mod', 'MOD02', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'user', '2026-12-11 00:23:58'),
-(3, 'viper_slayer', 'PLY03', '$2y$10$7EqJtq98hPqEX7fNZaFWoOhi5a8rG7W5p8f4m9x2v1c3b5n7m9q2K', 'user', '2026-12-11 00:23:58'),
+(1, 'codm_admin', 'ADM01', '$2y$10$VsW3ENREoosnVRnOFC/WdOjWvD7bEWHcrHvMdsLWgAkUv510bh8/C', 'admin', '2026-12-11 00:23:58'),
+(2, 'ghost_mod', 'MOD02', '$2y$10$bwkV0p4sP3LH3VZZ64GBA.SRNBtAho54ToW1UV7.gcL.DdufREwRW', 'user', '2026-12-11 00:23:58'),
+(3, 'viper_slayer', 'PLY03', '$2y$10$q9cGf4JQCZOvbp43CktieeHoQAwtxfl.TA6fH2b/Qc9QHRBygJF0K', 'user', '2026-12-11 00:23:58'),
 (9, 'forsen', 'for', '$2y$10$LFrQ7jCITdg8WUbqe5ooUOqQL7XeiPGm0mVMbCsk4Z2JnAlHNFihW', 'user', '2026-12-17 00:30:06');
 
 -- --------------------------------------------------------

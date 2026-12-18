@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 17, 2026 at 04:03 PM
+-- Generation Time: Dec 18, 2026 at 01:21 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -76,16 +76,17 @@ CREATE TABLE `builds` (
 --
 
 INSERT INTO `builds` (`build_id`, `user_id`, `gun_id`, `community_id`, `title`, `share_code`, `views`) VALUES
-(11, 1, 1, 1, 'AK-47 BR Beam', 'CODM-AK47-001', 240),
+(11, 1, 1, 1, 'AK-47 BR Beam', 'CODM-AK47-001', 241),
 (12, 2, 2, 1, 'DR-H Respawn Flex', 'CODM-DRH-002', 185),
 (13, 3, 3, 1, 'Kilo 141 Ranked All-Rounder', 'CODM-KILO-003', 310),
-(14, 3, 7, 1, 'QQ9 Fast Aggro SMG', 'CODM-QQ9-004', 420),
+(14, 3, 7, 1, 'QQ9 Fast Aggro SMG', 'CODM-QQ9-004', 423),
 (15, 2, 9, 1, 'PP19 Bizon Objective Hold', 'CODM-BIZON-005', 165),
 (16, 1, 13, 1, 'Holger 26 Anchor Control', 'CODM-HOLGER-006', 215),
 (17, 3, 19, 1, 'KRM 262 Close-Range Pump', 'CODM-KRM-007', 290),
 (18, 2, 25, 1, 'DL Q33 SnD Quickscope', 'CODM-DLQ33-008', 375),
 (19, 1, 26, 1, 'Locus Mobility Sniper', 'CODM-LOCUS-009', 198),
-(20, 3, 31, 1, 'SKS Two-Tap Marksman', 'CODM-SKS-010', 154);
+(20, 3, 31, 1, 'SKS Two-Tap Marksman', 'CODM-SKS-010', 154),
+(21, 2, 13, 1, 'ok_BR', 'FORS_OO', 1);
 
 -- --------------------------------------------------------
 
@@ -96,62 +97,83 @@ INSERT INTO `builds` (`build_id`, `user_id`, `gun_id`, `community_id`, `title`, 
 CREATE TABLE `build_attachments` (
   `build_id` int(11) NOT NULL,
   `attachment_id` int(11) NOT NULL,
-  `slot_number` tinyint(4) NOT NULL
+  `slot_name` enum('Muzzle','Barrel','Optic','Stock','Perk','Laser','Underbarrel','Ammunition','Rear Grip') NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `build_attachments`
 --
 
-INSERT INTO `build_attachments` (`build_id`, `attachment_id`, `slot_number`) VALUES
-(11, 1, 1),
-(11, 3, 2),
-(11, 7, 4),
-(11, 9, 5),
-(11, 12, 7),
-(12, 2, 1),
-(12, 8, 4),
-(12, 10, 5),
-(12, 11, 6),
-(12, 12, 7),
-(13, 1, 1),
-(13, 4, 2),
-(13, 7, 4),
-(13, 11, 6),
-(13, 12, 7),
-(14, 1, 1),
-(14, 4, 2),
-(14, 7, 4),
-(14, 11, 6),
-(14, 12, 7),
-(15, 2, 1),
-(15, 3, 2),
-(15, 5, 3),
-(15, 8, 4),
-(15, 12, 7),
-(16, 2, 1),
-(16, 5, 3),
-(16, 7, 4),
-(16, 9, 5),
-(16, 12, 7),
-(17, 1, 1),
-(17, 7, 4),
-(17, 10, 5),
-(17, 11, 6),
-(17, 12, 7),
-(18, 7, 4),
-(18, 11, 6),
-(18, 12, 7),
-(18, 13, 8),
-(19, 8, 4),
-(19, 11, 6),
-(19, 12, 7),
-(19, 14, 8),
-(20, 2, 1),
-(20, 5, 3),
-(20, 8, 4),
-(20, 11, 6),
-(20, 12, 7);
+INSERT INTO `build_attachments` (`build_id`, `attachment_id`, `slot_name`) VALUES
+(11, 1, 'Muzzle'),
+(13, 1, 'Muzzle'),
+(14, 1, 'Muzzle'),
+(17, 1, 'Muzzle'),
+(21, 1, 'Muzzle'),
+(12, 2, 'Muzzle'),
+(15, 2, 'Muzzle'),
+(16, 2, 'Muzzle'),
+(20, 2, 'Muzzle'),
+(11, 3, 'Barrel'),
+(15, 3, 'Barrel'),
+(13, 4, 'Barrel'),
+(14, 4, 'Barrel'),
+(15, 5, 'Optic'),
+(16, 5, 'Optic'),
+(20, 5, 'Optic'),
+(21, 5, 'Optic'),
+(11, 7, 'Stock'),
+(13, 7, 'Stock'),
+(14, 7, 'Stock'),
+(16, 7, 'Stock'),
+(17, 7, 'Stock'),
+(18, 7, 'Stock'),
+(12, 8, 'Stock'),
+(15, 8, 'Stock'),
+(19, 8, 'Stock'),
+(20, 8, 'Stock'),
+(11, 9, 'Underbarrel'),
+(16, 9, 'Underbarrel'),
+(12, 10, 'Underbarrel'),
+(17, 10, 'Underbarrel'),
+(21, 10, 'Underbarrel'),
+(12, 11, 'Ammunition'),
+(13, 11, 'Ammunition'),
+(14, 11, 'Ammunition'),
+(17, 11, 'Ammunition'),
+(18, 11, 'Ammunition'),
+(19, 11, 'Ammunition'),
+(20, 11, 'Ammunition'),
+(11, 12, 'Rear Grip'),
+(12, 12, 'Rear Grip'),
+(13, 12, 'Rear Grip'),
+(14, 12, 'Rear Grip'),
+(15, 12, 'Rear Grip'),
+(16, 12, 'Rear Grip'),
+(17, 12, 'Rear Grip'),
+(18, 12, 'Rear Grip'),
+(19, 12, 'Rear Grip'),
+(20, 12, 'Rear Grip'),
+(21, 12, 'Rear Grip'),
+(18, 13, 'Perk'),
+(19, 14, 'Perk');
+
+--
+-- Triggers `build_attachments`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_max_5_attachments_insert` BEFORE INSERT ON `build_attachments` FOR EACH ROW BEGIN
+  IF (
+    SELECT COUNT(*)
+    FROM `build_attachments`
+    WHERE `build_id` = NEW.`build_id`
+  ) >= 5 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'A build can only have up to 5 attachments.';
+  END IF;
+END
+$$
+DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -780,7 +802,7 @@ ALTER TABLE `builds`
 -- Indexes for table `build_attachments`
 --
 ALTER TABLE `build_attachments`
-  ADD PRIMARY KEY (`build_id`,`attachment_id`),
+  ADD PRIMARY KEY (`build_id`,`slot_name`),
   ADD KEY `fk_ba_attachment` (`attachment_id`);
 
 --
@@ -840,7 +862,7 @@ ALTER TABLE `attachments`
 -- AUTO_INCREMENT for table `builds`
 --
 ALTER TABLE `builds`
-  MODIFY `build_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `build_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
 
 --
 -- AUTO_INCREMENT for table `communities`
