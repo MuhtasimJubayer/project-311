@@ -18,6 +18,7 @@ let myBuildsOnly = false;
 let pendingMyBuilds = false;
 let pendingPostBuild = false;
 let pendingUserLayout = false;
+let pendingUserProfile = false;
 let pendingFavorite = false;
 let pendingFavoritesOnly = false;
 let currentDetailBuildId = null;
@@ -83,8 +84,10 @@ function describeSettings(settings) {
 
 function updateAuthUI() {
   const authBtn = document.querySelector("#auth-btn");
+  const logoutBtn = document.querySelector("#logout-btn");
   const myBuildsBtn = document.querySelector("#my-builds-btn");
   const pageTitle = document.querySelector("#page-title");
+  const isUserProfilePage = Boolean(document.querySelector("#user-profile-page"));
 
   if (!currentUser) {
     myBuildsOnly = false;
@@ -92,8 +95,15 @@ function updateAuthUI() {
 
   if (authBtn) {
     authBtn.textContent = currentUser
-      ? `${currentUser.username}#${currentUser.tag} · Logout`
+      ? `${currentUser.username}#${currentUser.tag}`
       : "Login";
+    authBtn.classList.toggle("is-active", Boolean(currentUser && isUserProfilePage));
+  }
+
+  if (logoutBtn) {
+    const loggedIn = Boolean(currentUser);
+    logoutBtn.hidden = !loggedIn;
+    logoutBtn.style.display = loggedIn ? "" : "none";
   }
 
   if (myBuildsBtn) {
@@ -119,6 +129,7 @@ function clearPendingActions() {
   pendingMyBuilds = false;
   pendingPostBuild = false;
   pendingUserLayout = false;
+  pendingUserProfile = false;
   pendingFavorite = false;
   pendingFavoritesOnly = false;
 }
@@ -153,9 +164,11 @@ async function checkAuthStatus() {
 
 function setupAuth() {
   const authBtn = document.querySelector("#auth-btn");
+  const logoutBtn = document.querySelector("#logout-btn");
   const postBuildBtn = document.querySelector("#post-build-btn");
   const myBuildsBtn = document.querySelector("#my-builds-btn");
   const userLayoutBtn = document.querySelector("#user-layout-btn");
+  const userProfileBtn = document.querySelector("#user-profile-btn");
   const closeBtn = document.querySelector("#auth-close");
   const backdrop = document.querySelector("#auth-backdrop");
   const form = document.querySelector("#auth-form");
@@ -166,34 +179,45 @@ function setupAuth() {
   const hasResultsGrid = Boolean(document.querySelector("#results"));
   const isPostPage = Boolean(document.querySelector("#post-build-page"));
   const isUserLayoutPage = Boolean(document.querySelector("#user-layout-page"));
+  const isUserProfilePage = Boolean(document.querySelector("#user-profile-page"));
   const isDetailPage = Boolean(document.querySelector("#build-detail"));
 
-  authBtn?.addEventListener("click", async () => {
+  async function handleLogout() {
+    if (!currentUser) return;
+    const body = new URLSearchParams({ action: "logout" });
+    await fetch("./auth.php", { method: "POST", body });
+    currentUser = null;
+    myBuildsOnly = false;
+    currentDetailFavorited = false;
+
+    // Clear saved favoritesOnly flag on logout
+    const saved = readSettings();
+    if (saved.favoritesOnly) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, favoritesOnly: false }));
+    }
+    const favToggle = document.querySelector("#favorites-only");
+    if (favToggle) favToggle.checked = false;
+
+    updateAuthUI();
+    updateFavoriteButtonUI();
+    await updatePostBuildAccess();
+    await updateUserLayoutAccess();
+    await updateUserProfileAccess();
+    if (hasResultsGrid) loadBuildsPage(1);
+  }
+
+  authBtn?.addEventListener("click", () => {
     if (currentUser) {
-      const body = new URLSearchParams({ action: "logout" });
-      await fetch("./auth.php", { method: "POST", body });
-      currentUser = null;
-      myBuildsOnly = false;
-      currentDetailFavorited = false;
-
-      // Clear saved favoritesOnly flag on logout
-      const saved = readSettings();
-      if (saved.favoritesOnly) {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, favoritesOnly: false }));
+      if (!isUserProfilePage) {
+        window.location.href = "./user.html";
       }
-      const favToggle = document.querySelector("#favorites-only");
-      if (favToggle) favToggle.checked = false;
-
-      updateAuthUI();
-      updateFavoriteButtonUI();
-      await updatePostBuildAccess();
-      await updateUserLayoutAccess();
-      if (hasResultsGrid) loadBuildsPage(1);
     } else {
       clearPendingActions();
       openAuthModal("");
     }
   });
+
+  logoutBtn?.addEventListener("click", handleLogout);
 
   postBuildBtn?.addEventListener("click", () => {
     if (!currentUser) {
@@ -216,6 +240,18 @@ function setupAuth() {
     }
     if (!isUserLayoutPage) {
       window.location.href = "./user_layout.html";
+    }
+  });
+
+  userProfileBtn?.addEventListener("click", () => {
+    if (!currentUser) {
+      clearPendingActions();
+      pendingUserProfile = true;
+      openAuthModal("Log in to view your profile.");
+      return;
+    }
+    if (!isUserProfilePage) {
+      window.location.href = "./user.html";
     }
   });
 
@@ -288,6 +324,12 @@ function setupAuth() {
           window.location.href = "./user_layout.html";
           return;
         }
+      } else if (pendingUserProfile) {
+        pendingUserProfile = false;
+        if (!isUserProfilePage) {
+          window.location.href = "./user.html";
+          return;
+        }
       } else if (pendingMyBuilds) {
         pendingMyBuilds = false;
         if (!hasResultsGrid) {
@@ -318,6 +360,7 @@ function setupAuth() {
       updateAuthUI();
       await updatePostBuildAccess();
       await updateUserLayoutAccess();
+      await updateUserProfileAccess();
       if (hasResultsGrid) loadBuildsPage(1);
       if (isDetailPage) await loadBuildDetail({ countView: false });
     } catch {
@@ -917,6 +960,7 @@ async function loadUserLayouts() {
       "controll_style",
       "hud_share_code",
       "layout_image",
+      "img",
     ]);
 
     listEl.innerHTML = layouts.length
@@ -937,7 +981,7 @@ async function loadUserLayouts() {
                   : `<p class="layout-muted">HUD share code: Not set</p>`
                 : "";
 
-            const rawImage = row.layout_image ? String(row.layout_image).trim() : "";
+            const rawImage = String(row.img || row.layout_image || "").trim();
             const imageHtml = rawImage
               ? isSafeImageSrc(rawImage)
                 ? `<div class="layout-image-wrap">
@@ -1040,6 +1084,111 @@ function setupUserLayout() {
     } catch {
       copyBtn.textContent = "Copy failed";
     }
+  });
+}
+
+async function loadUserProfile() {
+  const statusEl = document.querySelector("#profile-status");
+  const contentEl = document.querySelector("#profile-content");
+  if (!contentEl) return;
+
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.textContent = "Loading profile...";
+  }
+  contentEl.hidden = true;
+
+  try {
+    const res = await fetch("./user_profile.php");
+    const data = await res.json();
+
+    if (res.status === 401 && data.auth_required) {
+      currentUser = null;
+      clearPendingActions();
+      pendingUserProfile = true;
+      updateAuthUI();
+      if (statusEl) statusEl.hidden = true;
+      const promptEl = document.querySelector("#profile-login-prompt");
+      if (promptEl) promptEl.hidden = false;
+      openAuthModal("Your session expired. Log in to view your profile.");
+      return;
+    }
+
+    if (!res.ok) {
+      if (statusEl) statusEl.textContent = data.error || "Failed to load profile.";
+      return;
+    }
+
+    const u = data.user || {};
+    const p = data.profile || {};
+    const s = data.settings || {};
+
+    document.querySelector("#profile-role").textContent = String(u.role || "user").toUpperCase();
+    document.querySelector("#profile-username").textContent = u.username || "Player";
+    document.querySelector("#profile-meta").textContent =
+      `${u.tag ? `#${u.tag}` : ""} · Joined ${u.created || "—"}`;
+
+    document.querySelector("#profile-uid").textContent = p.in_game_uid || "Not set";
+    document.querySelector("#profile-gun-class").textContent = p.fav_gun_class || "Not set";
+    document.querySelector("#profile-region").textContent = p.region || "Not set";
+    document.querySelector("#profile-ads").textContent =
+      s.ads_sensitivity != null ? String(s.ads_sensitivity) : "Not set";
+    document.querySelector("#profile-bio").textContent = p.bio || "No bio set yet.";
+
+    const settingsList = document.querySelector("#profile-settings-list");
+    if (settingsList) {
+      const rows = [
+        ["Theme Mode", s.theme_mode ?? "—"],
+        ["Gyroscope", s.gyroscope_enabled ? "Enabled" : "Disabled"],
+        ["Recommended Device", s.recc_device ?? "—"],
+        ["Settings Code", s.Settings_code ?? "—"],
+      ];
+      settingsList.innerHTML = rows
+        .map(
+          ([label, val]) => `
+            <div class="layout-field-row">
+              <dt>${escapeHtml(label)}</dt>
+              <dd>${escapeHtml(String(val))}</dd>
+            </div>
+          `
+        )
+        .join("");
+    }
+
+    if (statusEl) statusEl.hidden = true;
+    contentEl.hidden = false;
+  } catch {
+    if (statusEl) statusEl.textContent = "Could not connect to user_profile.php.";
+  }
+}
+
+async function updateUserProfileAccess() {
+  const page = document.querySelector("#user-profile-page");
+  if (!page) return;
+
+  const promptEl = document.querySelector("#profile-login-prompt");
+  const contentEl = document.querySelector("#profile-content");
+  const statusEl = document.querySelector("#profile-status");
+
+  if (!currentUser) {
+    if (promptEl) promptEl.hidden = false;
+    if (contentEl) contentEl.hidden = true;
+    if (statusEl) statusEl.hidden = true;
+    return;
+  }
+
+  if (promptEl) promptEl.hidden = true;
+  await loadUserProfile();
+}
+
+function setupUserProfile() {
+  const page = document.querySelector("#user-profile-page");
+  if (!page) return;
+
+  document.querySelector("#profile-open-login")?.addEventListener("click", () => {
+    clearPendingActions();
+    pendingUserProfile = true;
+    openAuthModal("Log in to view your profile.");
   });
 }
 
@@ -1163,6 +1312,7 @@ setupSearch();
 setupPagination();
 setupPostBuild();
 setupUserLayout();
+setupUserProfile();
 setupFavoriteButton();
 
 checkAuthStatus().then(async () => {
@@ -1194,6 +1344,14 @@ checkAuthStatus().then(async () => {
       clearPendingActions();
       pendingUserLayout = true;
       openAuthModal("Log in to view your user layouts.");
+    }
+  }
+  if (document.querySelector("#user-profile-page")) {
+    await updateUserProfileAccess();
+    if (!currentUser && document.querySelector("#auth-modal")?.hidden) {
+      clearPendingActions();
+      pendingUserProfile = true;
+      openAuthModal("Log in to view your profile.");
     }
   }
 });

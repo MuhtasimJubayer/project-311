@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="View your CODM player profile, settings, and HUD layouts." />
+    <title>User Profile</title>
+    <link rel="stylesheet" href="./static.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="Course Search home">
+        <img src="./assets/logo.png" alt="" />
+      </a>
+      <div class="header-actions">
+        <button type="button" class="settings-link" id="auth-btn">Login</button>
+        <button type="button" class="settings-link" id="logout-btn" hidden>Logout</button>
+        <button type="button" class="settings-link is-current" id="user-profile-btn">Profile</button>
+        <button type="button" class="settings-link" id="user-layout-btn">User layout</button>
+        <button type="button" class="settings-link" id="post-build-btn">Post build</button>
+        <button type="button" class="settings-link" id="my-builds-btn">My builds</button>
+        <a class="settings-link" href="./settings.html">
+          <img src="./assets/settings_logo.png" alt="" />
+          <span>Search settings</span>
+        </a>
+        
+      </div>
+    </header>
+
+    <main class="settings-shell" id="user-profile-page">
+      <section class="settings-intro">
+        <a class="back-link" href="./index.html">← Back to builds</a>
+        <p class="eyebrow">Account &amp; loadout identity</p>
+        <h1>User profile</h1>
+      </section>
+
+      <section class="settings-panel post-login-prompt" id="profile-login-prompt" hidden>
+        <h2>Log in required</h2>
+        <p>You need to be logged in to view your user profile.</p>
+        <button type="button" class="primary-button" id="profile-open-login">Log in / Sign up</button>
+      </section>
+
+      <p class="detail-status" id="profile-status" hidden></p>
+
+      <section id="profile-content" hidden>
+        <div class="detail-hero">
+          <p class="eyebrow" id="profile-role">USER</p>
+          <h2 id="profile-username">Player</h2>
+          <p class="detail-creator" id="profile-meta"></p>
+        </div>
+
+        <div class="detail-stats">
+          <div class="stat-card stat-card-wide">
+            <small>In-Game UID</small>
+            <strong id="profile-uid">—</strong>
+          </div>
+          <div class="stat-card">
+            <small>Fav Gun Class</small>
+            <strong id="profile-gun-class">—</strong>
+          </div>
+          <div class="stat-card">
+            <small>Region</small>
+            <strong id="profile-region">—</strong>
+          </div>
+          <div class="stat-card stat-card-wide">
+            <small>ADS Sensitivity</small>
+            <strong id="profile-ads">—</strong>
+          </div>
+        </div>
+
+        <div class="detail-panel">
+          <h2>Bio</h2>
+          <p id="profile-bio" class="layout-muted">No bio set yet.</p>
+          <dl class="layout-fields" id="profile-settings-list"></dl>
+        </div>
+      </section>
+    </main>
+
+    <div class="auth-modal" id="auth-modal" hidden>
+      <div class="auth-backdrop" id="auth-backdrop"></div>
+      <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <button type="button" class="auth-close" id="auth-close" aria-label="Close">×</button>
+        <p class="eyebrow">Account</p>
+        <h2 id="auth-modal-title">Log in</h2>
+        <p class="auth-notice" id="auth-notice"></p>
+
+        <form id="auth-form">
+          <div class="auth-field">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" name="username" type="text" required autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-tag">Tag <small>(required for sign up)</small></label>
+            <input id="auth-tag" name="tag" type="text" placeholder="e.g. PRO" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <p class="auth-error" id="auth-error" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="auth-submit-btn">Log in</button>
+            <button type="button" class="text-button" id="auth-toggle-mode">Need an account? Sign up</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>
