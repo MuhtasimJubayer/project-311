@@ -8,20 +8,40 @@ $page  = (isset($_GET['page']) && ctype_digit($_GET['page']) && (int)$_GET['page
     ? (int)$_GET['page']
     : 1;
 
-$q        = trim($_GET['q'] ?? '');
-$gun_type = trim($_GET['gun_type'] ?? 'All');
-$sort     = $_GET['sort'] ?? 'rating';
-$exact    = ($_GET['exact'] ?? '0') === '1';
-$mine     = ($_GET['mine'] ?? '0') === '1';
+$q         = trim($_GET['q'] ?? '');
+$gun_type  = trim($_GET['gun_type'] ?? 'All');
+$sort      = $_GET['sort'] ?? 'rating';
+$exact     = ($_GET['exact'] ?? '0') === '1';
+$mine      = ($_GET['mine'] ?? '0') === '1';
+$favorites = ($_GET['favorites'] ?? '0') === '1';
 
-$where  = [];
-$types  = '';
-$params = [];
+$fav_join = '';
+$where    = [];
+$types    = '';
+$params   = [];
+
+// Bind JOIN parameter first so placeholder order matches the SQL
+if ($favorites) {
+    if (!isset($_SESSION['user_id'])) {
+        http_response_code(401);
+        echo json_encode([
+            'error'         => 'Please log in to filter by your favorites.',
+            'auth_required' => true,
+        ]);
+        exit;
+    }
+    $fav_join = 'JOIN codmobile_loadouts.favorite_builds f_filter ON f_filter.build_id = b.build_id AND f_filter.user_id = ?';
+    $types   .= 'i';
+    $params[] = (int)$_SESSION['user_id'];
+}
 
 if ($mine) {
     if (!isset($_SESSION['user_id'])) {
         http_response_code(401);
-        echo json_encode(['error' => 'Please log in to view your builds.', 'auth_required' => true]);
+        echo json_encode([
+            'error'         => 'Please log in to view your builds.',
+            'auth_required' => true,
+        ]);
         exit;
     }
     $where[]  = 'b.user_id = ?';
@@ -55,9 +75,10 @@ if ($q !== '') {
 $where_sql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
 $order_sql = match ($sort) {
-    'az'     => 'ORDER BY b.title ASC, b.build_id ASC',
-    'newest' => 'ORDER BY b.build_id DESC',
-    default  => 'ORDER BY COALESCE(AVG(r.rating), 0) DESC, COUNT(DISTINCT r.review_id) DESC, b.build_id DESC',
+    'az'        => 'ORDER BY b.title ASC, b.build_id ASC',
+    'newest'    => 'ORDER BY b.build_id DESC',
+    'favorites' => 'ORDER BY COUNT(DISTINCT fb.user_id) DESC, COALESCE(AVG(r.rating), 0) DESC, b.build_id DESC',
+    default     => 'ORDER BY COALESCE(AVG(r.rating), 0) DESC, COUNT(DISTINCT r.review_id) DESC, b.build_id DESC',
 };
 
 $count_sql = "
@@ -65,6 +86,7 @@ $count_sql = "
     FROM codmobile_loadouts.builds b
     JOIN codmobile_loadouts.guns g ON g.gun_id = b.gun_id
     JOIN codmobile_users.users u ON u.user_id = b.user_id
+    $fav_join
     $where_sql
 ";
 $count_stmt = $db->prepare($count_sql);
@@ -92,6 +114,7 @@ $sql = "
     FROM codmobile_loadouts.builds b
     JOIN codmobile_loadouts.guns g ON g.gun_id = b.gun_id
     JOIN codmobile_users.users u ON u.user_id = b.user_id
+    $fav_join
     LEFT JOIN codmobile_loadouts.reviews r ON r.build_id = b.build_id
     LEFT JOIN codmobile_loadouts.favorite_builds fb ON fb.build_id = b.build_id
     $where_sql

@@ -1,8 +1,9 @@
 <?php
+session_start();
 header('Content-Type: application/json; charset=utf-8');
 require_once 'layout_connect.php';
 
-// --- MODE 1: Single build (?build_id=11) ---
+// --- MODE 1: Single build (?build_id=11&count_view=1) ---
 if (isset($_GET['build_id'])) {
     if (!ctype_digit($_GET['build_id']) || (int)$_GET['build_id'] <= 0) {
         http_response_code(400);
@@ -11,6 +12,22 @@ if (isset($_GET['build_id'])) {
     }
 
     $build_id = (int)$_GET['build_id'];
+
+    // Increment views only when explicitly requested by build.html
+    if (($_GET['count_view'] ?? '0') === '1') {
+        // Optional: uncomment the lines below to count only once per browser session
+        // if (empty($_SESSION['viewed_builds'][$build_id])) {
+        //     $_SESSION['viewed_builds'][$build_id] = true;
+            $view_stmt = $db->prepare("
+                UPDATE codmobile_loadouts.builds
+                SET views = views + 1
+                WHERE build_id = ?
+            ");
+            $view_stmt->bind_param('i', $build_id);
+            $view_stmt->execute();
+            $view_stmt->close();
+        // }
+    }
 
     $sql = "
         SELECT
@@ -44,6 +61,21 @@ if (isset($_GET['build_id'])) {
         exit;
     }
 
+    $is_favorited = false;
+    if (isset($_SESSION['user_id'])) {
+        $uid = (int)$_SESSION['user_id'];
+        $fav_check = $db->prepare("
+            SELECT 1
+            FROM codmobile_loadouts.favorite_builds
+            WHERE user_id = ? AND build_id = ?
+            LIMIT 1
+        ");
+        $fav_check->bind_param('ii', $uid, $build_id);
+        $fav_check->execute();
+        $is_favorited = (bool)$fav_check->get_result()->fetch_row();
+        $fav_check->close();
+    }
+
     $att_stmt = $db->prepare("
         SELECT
             ba.slot_name,
@@ -75,18 +107,20 @@ if (isset($_GET['build_id'])) {
     }
     $att_stmt->close();
 
-
     $build['build_id']       = (int)$build['build_id'];
     $build['views']          = (int)$build['views'];
     $build['damage']         = (int)$build['damage'];
     $build['avg_rating']     = $build['avg_rating'] !== null ? (float)$build['avg_rating'] : null;
     $build['review_count']   = (int)$build['review_count'];
     $build['favorite_count'] = (int)$build['favorite_count'];
+    $build['is_favorited']   = $is_favorited;
     $build['attachments']    = $attachments;
 
     echo json_encode($build, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+// --- MODE 2: Simple paginated list ---
 $limit = 3;
 $page  = (isset($_GET['page']) && ctype_digit($_GET['page']) && (int)$_GET['page'] > 0)
     ? (int)$_GET['page']

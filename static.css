@@ -1156,3 +1156,35 @@ a.feature-card {
     justify-content: flex-end;
   }
 }
+.favorite-btn {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font-family: "Inter:Bold", Arial, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.favorite-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.favorite-btn.is-favorited {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--coral);
+}
+
+.favorite-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.detail-action-msg {
+  min-height: 18px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #ffffff;
+}

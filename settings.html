@@ -35,6 +35,12 @@
       </section>
 
       <form class="settings-panel" id="settings-form" style="margin-top: 42px;">
+        <select id="sort" name="sort">
+            <option value="rating">Highest rated</option>
+            <option value="favorites">Most favorited</option>
+            <option value="az">A–Z</option>
+            <option value="newest">Newest first</option>
+          </select>
         <div class="field">
           <label for="search-input">Search</label>
           <p>Search by build title, gun name, or weapon class.</p>
@@ -90,6 +96,14 @@
             <small>Only include results matching your exact title or gun name.</small>
           </span>
           <input id="exact-match" name="exactMatch" type="checkbox" />
+          <span class="toggle" aria-hidden="true"></span>
+        </label>
+        <label class="toggle-row" for="favorites-only">
+          <span>
+            <strong>Favorites only</strong>
+            <small>Show only builds you have favorited (requires login).</small>
+          </span>
+          <input id="favorites-only" name="favoritesOnly" type="checkbox" />
           <span class="toggle" aria-hidden="true"></span>
         </label>
 

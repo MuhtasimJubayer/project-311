@@ -1,12 +1,13 @@
 const SETTINGS_KEY = "codm-search-settings";
 const VALID_SCOPES = ["All", "Assault", "SMG", "LMG", "Shotgun", "Sniper", "Marksman"];
-const VALID_SORTS = ["rating", "az", "newest"];
+const VALID_SORTS = ["rating", "favorites", "az", "newest"];
 
 const DEFAULT_SETTINGS = {
   scope: "All",
   sort: "rating",
   resultsCount: "12",
   exactMatch: false,
+  favoritesOnly: false,
 };
 
 let currentPage = 1;
@@ -16,6 +17,10 @@ let currentUser = null;
 let myBuildsOnly = false;
 let pendingMyBuilds = false;
 let pendingPostBuild = false;
+let pendingFavorite = false;
+let pendingFavoritesOnly = false;
+let currentDetailBuildId = null;
+let currentDetailFavorited = false;
 let authMode = "login";
 
 let postOptionsLoaded = false;
@@ -43,6 +48,7 @@ function readSettings() {
       sort: VALID_SORTS.includes(saved.sort) ? saved.sort : DEFAULT_SETTINGS.sort,
       resultsCount: saved.resultsCount || DEFAULT_SETTINGS.resultsCount,
       exactMatch: Boolean(saved.exactMatch),
+      favoritesOnly: Boolean(saved.favoritesOnly),
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -58,12 +64,14 @@ function getActiveSettings() {
     sort: form.querySelector("#sort").value,
     resultsCount: form.querySelector("#results-count").value,
     exactMatch: form.querySelector("#exact-match").checked,
+    favoritesOnly: Boolean(form.querySelector("#favorites-only")?.checked),
   };
 }
 
 function describeSettings(settings) {
   const sortLabels = {
     rating: "Highest rated",
+    favorites: "Most favorited",
     az: "A–Z",
     newest: "Newest first",
   };
@@ -94,6 +102,23 @@ function updateAuthUI() {
   if (pageTitle) {
     pageTitle.textContent = myBuildsOnly ? "My loadouts" : "Find your next skill";
   }
+}
+
+function updateFavoriteButtonUI() {
+  const favBtn = document.querySelector("#favorite-btn");
+  if (!favBtn) return;
+
+  const isFav = Boolean(currentUser && currentDetailFavorited);
+  favBtn.classList.toggle("is-favorited", isFav);
+  favBtn.setAttribute("aria-pressed", String(isFav));
+  favBtn.textContent = isFav ? "★ Favorited" : "☆ Favorite";
+}
+
+function clearPendingActions() {
+  pendingMyBuilds = false;
+  pendingPostBuild = false;
+  pendingFavorite = false;
+  pendingFavoritesOnly = false;
 }
 
 function openAuthModal(notice = "") {
@@ -137,6 +162,7 @@ function setupAuth() {
   const errorEl = document.querySelector("#auth-error");
   const hasResultsGrid = Boolean(document.querySelector("#results"));
   const isPostPage = Boolean(document.querySelector("#post-build-page"));
+  const isDetailPage = Boolean(document.querySelector("#build-detail"));
 
   authBtn?.addEventListener("click", async () => {
     if (currentUser) {
@@ -144,19 +170,29 @@ function setupAuth() {
       await fetch("./auth.php", { method: "POST", body });
       currentUser = null;
       myBuildsOnly = false;
+      currentDetailFavorited = false;
+
+      // Clear saved favoritesOnly flag on logout
+      const saved = readSettings();
+      if (saved.favoritesOnly) {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, favoritesOnly: false }));
+      }
+      const favToggle = document.querySelector("#favorites-only");
+      if (favToggle) favToggle.checked = false;
+
       updateAuthUI();
-      updatePostBuildAccess();
+      updateFavoriteButtonUI();
+      await updatePostBuildAccess();
       if (hasResultsGrid) loadBuildsPage(1);
     } else {
-      pendingMyBuilds = false;
-      pendingPostBuild = false;
+      clearPendingActions();
       openAuthModal("");
     }
   });
 
   postBuildBtn?.addEventListener("click", () => {
     if (!currentUser) {
-      pendingMyBuilds = false;
+      clearPendingActions();
       pendingPostBuild = true;
       openAuthModal("Log in to post a new build.");
       return;
@@ -168,7 +204,7 @@ function setupAuth() {
 
   myBuildsBtn?.addEventListener("click", () => {
     if (!currentUser) {
-      pendingPostBuild = false;
+      clearPendingActions();
       pendingMyBuilds = true;
       openAuthModal("Log in to see your saved build cards.");
       return;
@@ -183,14 +219,12 @@ function setupAuth() {
   });
 
   closeBtn?.addEventListener("click", () => {
-    pendingMyBuilds = false;
-    pendingPostBuild = false;
+    clearPendingActions();
     closeAuthModal();
   });
 
   backdrop?.addEventListener("click", () => {
-    pendingMyBuilds = false;
-    pendingPostBuild = false;
+    clearPendingActions();
     closeAuthModal();
   });
 
@@ -238,14 +272,92 @@ function setupAuth() {
           return;
         }
         myBuildsOnly = true;
+      } else if (pendingFavorite) {
+        pendingFavorite = false;
+        updateAuthUI();
+        if (isDetailPage) {
+          await loadBuildDetail({ countView: false });
+          if (currentDetailBuildId && !currentDetailFavorited) {
+            await toggleFavorite(currentDetailBuildId);
+          }
+        }
+        return;
+      } else if (pendingFavoritesOnly) {
+        pendingFavoritesOnly = false;
+        const favToggle = document.querySelector("#favorites-only");
+        if (favToggle) favToggle.checked = true;
+        localStorage.setItem(
+          SETTINGS_KEY,
+          JSON.stringify({ ...getActiveSettings(), favoritesOnly: true })
+        );
       }
 
       updateAuthUI();
       await updatePostBuildAccess();
       if (hasResultsGrid) loadBuildsPage(1);
+      if (isDetailPage) await loadBuildDetail({ countView: false });
     } catch {
       if (errorEl) errorEl.textContent = "Could not connect to auth.php.";
     }
+  });
+}
+
+async function toggleFavorite(buildId) {
+  const favBtn = document.querySelector("#favorite-btn");
+  const favCountEl = document.querySelector("#detail-favorites");
+  const msgEl = document.querySelector("#favorite-message");
+
+  if (!favBtn || !buildId) return;
+  favBtn.disabled = true;
+  if (msgEl) msgEl.textContent = "";
+
+  try {
+    const res = await fetch("./favorite.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ build_id: Number(buildId) }),
+    });
+    const data = await res.json();
+
+    if (res.status === 401 && data.auth_required) {
+      currentUser = null;
+      currentDetailFavorited = false;
+      clearPendingActions();
+      pendingFavorite = true;
+      updateAuthUI();
+      updateFavoriteButtonUI();
+      openAuthModal("Your session expired. Log in to favorite this build.");
+      return;
+    }
+
+    if (!res.ok) {
+      if (msgEl) msgEl.textContent = data.error || "Could not update favorite.";
+      return;
+    }
+
+    currentDetailFavorited = Boolean(data.favorited);
+    if (favCountEl) favCountEl.textContent = Number(data.favorite_count).toLocaleString();
+    updateFavoriteButtonUI();
+  } catch {
+    if (msgEl) msgEl.textContent = "Could not connect to favorite.php.";
+  } finally {
+    favBtn.disabled = false;
+  }
+}
+
+function setupFavoriteButton() {
+  const favBtn = document.querySelector("#favorite-btn");
+  if (!favBtn) return;
+
+  favBtn.addEventListener("click", () => {
+    if (!currentDetailBuildId) return;
+    if (!currentUser) {
+      clearPendingActions();
+      pendingFavorite = true;
+      openAuthModal("Log in to favorite this build.");
+      return;
+    }
+    toggleFavorite(currentDetailBuildId);
   });
 }
 
@@ -261,12 +373,15 @@ async function loadBuildsPage(page = 1) {
   results.innerHTML = "<p>Loading builds...</p>";
 
   const settings = getActiveSettings();
+  const useFavorites = Boolean(settings.favoritesOnly && currentUser);
+
   const params = new URLSearchParams({
     page: String(page),
     gun_type: settings.scope,
     sort: settings.sort,
     exact: settings.exactMatch ? "1" : "0",
     mine: myBuildsOnly ? "1" : "0",
+    favorites: useFavorites ? "1" : "0",
   });
   if (currentQuery) params.set("q", currentQuery);
 
@@ -276,10 +391,18 @@ async function loadBuildsPage(page = 1) {
 
     if (response.status === 401 && data.auth_required) {
       currentUser = null;
+      const wasFavorites = useFavorites;
       myBuildsOnly = false;
-      pendingMyBuilds = true;
+      clearPendingActions();
+      if (wasFavorites) {
+        pendingFavoritesOnly = true;
+        const favToggle = document.querySelector("#favorites-only");
+        if (favToggle) favToggle.checked = false;
+      } else {
+        pendingMyBuilds = true;
+      }
       updateAuthUI();
-      openAuthModal("Your session expired. Log in to view your builds.");
+      openAuthModal("Your session expired. Log in to continue.");
       return;
     }
 
@@ -291,24 +414,40 @@ async function loadBuildsPage(page = 1) {
     currentPage = data.page;
     totalPages = data.total_pages;
 
+    let emptyMsg = "No matching builds found.";
+    if (myBuildsOnly && useFavorites) {
+      emptyMsg = "None of your builds are in your favorites yet.";
+    } else if (useFavorites) {
+      emptyMsg = "You haven't favorited any matching builds yet.";
+    } else if (myBuildsOnly) {
+      emptyMsg = "You haven't created any builds yet.";
+    }
+
     results.innerHTML = data.builds.length
       ? data.builds
-          .map(
-            (build) => `
-            <a class="feature-card" href="./build.html?build_id=${encodeURIComponent(build.build_id)}" data-build-id="${build.build_id}">
-              <h2 class="card-title">${escapeHtml(build.title)}</h2>
-              <p class="card-gun">${escapeHtml(build.gun_name)} (${escapeHtml(build.gun_type)}) · By ${escapeHtml(build.creator_name)}</p>
-              <span class="card-rating">${build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings"}</span>
-            </a>
-          `
-          )
+          .map((build) => {
+            const ratingText = build.avg_rating !== null ? `★ ${build.avg_rating}` : "No ratings";
+            const favText = `♥ ${build.favorite_count}`;
+            return `
+              <a class="feature-card" href="./build.html?build_id=${encodeURIComponent(build.build_id)}" data-build-id="${build.build_id}">
+                <h2 class="card-title">${escapeHtml(build.title)}</h2>
+                <p class="card-gun">${escapeHtml(build.gun_name)} (${escapeHtml(build.gun_type)}) · By ${escapeHtml(build.creator_name)} · ${build.views.toLocaleString()} views</p>
+                <span class="card-rating">${ratingText} · ${favText}</span>
+              </a>
+            `;
+          })
           .join("")
-      : `<p>${myBuildsOnly ? "You haven't created any builds yet." : "No matching builds found."}</p>`;
+      : `<p>${emptyMsg}</p>`;
 
     if (summary) {
-      const scopeNote = myBuildsOnly ? "Your builds · " : "";
+      const tags = [];
+      if (myBuildsOnly) tags.push("Your builds");
+      if (useFavorites) tags.push("Favorites only");
+      const scopeNote = tags.length ? `${tags.join(" · ")} · ` : "";
       const queryPrefix = currentQuery ? `Results for “${currentQuery}”: ` : "";
-      summary.textContent = `${scopeNote}${queryPrefix}${data.total_items} build(s) · ${describeSettings(settings)}.`;
+      const loginNote =
+        settings.favoritesOnly && !currentUser ? " (Log in to filter favorites.)" : "";
+      summary.textContent = `${scopeNote}${queryPrefix}${data.total_items} build(s) · ${describeSettings(settings)}.${loginNote}`;
     }
 
     if (pageInput) {
@@ -324,7 +463,7 @@ async function loadBuildsPage(page = 1) {
   }
 }
 
-async function loadBuildDetail() {
+async function loadBuildDetail({ countView = false } = {}) {
   const detailRoot = document.querySelector("#build-detail");
   if (!detailRoot) return;
 
@@ -338,13 +477,18 @@ async function loadBuildDetail() {
   }
 
   try {
-    const response = await fetch(`./build.php?build_id=${encodeURIComponent(buildId)}`);
+    const viewParam = countView ? "&count_view=1" : "";
+    const response = await fetch(`./build.php?build_id=${encodeURIComponent(buildId)}${viewParam}`);
     const build = await response.json();
 
     if (!response.ok) {
       statusEl.textContent = build.error || "Build not found.";
       return;
     }
+
+    currentDetailBuildId = build.build_id;
+    currentDetailFavorited = Boolean(build.is_favorited);
+    updateFavoriteButtonUI();
 
     document.title = `${build.title} — Build Details`;
     document.querySelector("#detail-eyebrow").textContent = `${build.gun_name} · ${build.gun_type}`;
@@ -364,7 +508,7 @@ async function loadBuildDetail() {
     if (build.share_code) {
       shareCodeEl.textContent = build.share_code;
       copyBtn.disabled = false;
-      copyBtn.addEventListener("click", async () => {
+      copyBtn.onclick = async () => {
         try {
           await navigator.clipboard.writeText(build.share_code);
           copyBtn.textContent = "Copied!";
@@ -374,10 +518,11 @@ async function loadBuildDetail() {
         } catch {
           copyBtn.textContent = "Copy failed";
         }
-      });
+      };
     } else {
       shareCodeEl.textContent = "Not set";
       copyBtn.disabled = true;
+      copyBtn.onclick = null;
     }
 
     const equipped = Array.isArray(build.attachments) ? build.attachments.slice(0, 5) : [];
@@ -439,7 +584,6 @@ function syncPostAttachmentCounter() {
     countEl.textContent = `${selectedCount} / ${postMaxAttachments}`;
   }
 
-  // Prevent picking more than 5 attachments
   const atLimit = selectedCount >= postMaxAttachments;
   selects.forEach((sel) => {
     sel.disabled = atLimit && sel.value === "";
@@ -600,7 +744,7 @@ function setupPostBuild() {
   const openLoginBtn = document.querySelector("#post-open-login");
 
   openLoginBtn?.addEventListener("click", () => {
-    pendingMyBuilds = false;
+    clearPendingActions();
     pendingPostBuild = true;
     openAuthModal("Log in to post a new build.");
   });
@@ -666,6 +810,7 @@ function setupPostBuild() {
 
       if (res.status === 401 && data.auth_required) {
         currentUser = null;
+        clearPendingActions();
         pendingPostBuild = true;
         updateAuthUI();
         await updatePostBuildAccess();
@@ -718,6 +863,7 @@ function setupSettings() {
   const sort = form.querySelector("#sort");
   const resultsCount = form.querySelector("#results-count");
   const exactMatch = form.querySelector("#exact-match");
+  const favoritesOnly = form.querySelector("#favorites-only");
   const resetButton = form.querySelector("#reset-settings");
 
   function populate(settings) {
@@ -725,12 +871,24 @@ function setupSettings() {
     sort.value = settings.sort;
     resultsCount.value = settings.resultsCount;
     exactMatch.checked = settings.exactMatch;
+    if (favoritesOnly) favoritesOnly.checked = settings.favoritesOnly;
   }
 
   populate(readSettings());
 
   [scope, sort, exactMatch].forEach((el) => {
     el.addEventListener("change", () => loadBuildsPage(1));
+  });
+
+  favoritesOnly?.addEventListener("change", () => {
+    if (favoritesOnly.checked && !currentUser) {
+      favoritesOnly.checked = false;
+      clearPendingActions();
+      pendingFavoritesOnly = true;
+      openAuthModal("Log in to filter by your favorite builds.");
+      return;
+    }
+    loadBuildsPage(1);
   });
 
   if (searchInput) {
@@ -745,6 +903,13 @@ function setupSettings() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (searchInput) currentQuery = searchInput.value.trim();
+    if (favoritesOnly?.checked && !currentUser) {
+      favoritesOnly.checked = false;
+      clearPendingActions();
+      pendingFavoritesOnly = true;
+      openAuthModal("Log in to filter by your favorite builds.");
+      return;
+    }
     const settings = getActiveSettings();
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     loadBuildsPage(1);
@@ -789,6 +954,7 @@ setupSettings();
 setupSearch();
 setupPagination();
 setupPostBuild();
+setupFavoriteButton();
 
 checkAuthStatus().then(async () => {
   if (document.querySelector("#results")) {
@@ -797,16 +963,18 @@ checkAuthStatus().then(async () => {
         myBuildsOnly = true;
         updateAuthUI();
       } else {
+        clearPendingActions();
         pendingMyBuilds = true;
         openAuthModal("Log in to see your saved build cards.");
       }
     }
     loadBuildsPage(1);
   }
-  loadBuildDetail();
+  await loadBuildDetail({ countView: true });
   if (document.querySelector("#post-build-page")) {
     await updatePostBuildAccess();
     if (!currentUser) {
+      clearPendingActions();
       pendingPostBuild = true;
       openAuthModal("Log in to post a new build.");
     }
