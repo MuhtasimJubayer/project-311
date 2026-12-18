@@ -17,6 +17,7 @@ let currentUser = null;
 let myBuildsOnly = false;
 let pendingMyBuilds = false;
 let pendingPostBuild = false;
+let pendingUserLayout = false;
 let pendingFavorite = false;
 let pendingFavoritesOnly = false;
 let currentDetailBuildId = null;
@@ -117,6 +118,7 @@ function updateFavoriteButtonUI() {
 function clearPendingActions() {
   pendingMyBuilds = false;
   pendingPostBuild = false;
+  pendingUserLayout = false;
   pendingFavorite = false;
   pendingFavoritesOnly = false;
 }
@@ -153,6 +155,7 @@ function setupAuth() {
   const authBtn = document.querySelector("#auth-btn");
   const postBuildBtn = document.querySelector("#post-build-btn");
   const myBuildsBtn = document.querySelector("#my-builds-btn");
+  const userLayoutBtn = document.querySelector("#user-layout-btn");
   const closeBtn = document.querySelector("#auth-close");
   const backdrop = document.querySelector("#auth-backdrop");
   const form = document.querySelector("#auth-form");
@@ -162,6 +165,7 @@ function setupAuth() {
   const errorEl = document.querySelector("#auth-error");
   const hasResultsGrid = Boolean(document.querySelector("#results"));
   const isPostPage = Boolean(document.querySelector("#post-build-page"));
+  const isUserLayoutPage = Boolean(document.querySelector("#user-layout-page"));
   const isDetailPage = Boolean(document.querySelector("#build-detail"));
 
   authBtn?.addEventListener("click", async () => {
@@ -183,6 +187,7 @@ function setupAuth() {
       updateAuthUI();
       updateFavoriteButtonUI();
       await updatePostBuildAccess();
+      await updateUserLayoutAccess();
       if (hasResultsGrid) loadBuildsPage(1);
     } else {
       clearPendingActions();
@@ -199,6 +204,18 @@ function setupAuth() {
     }
     if (!isPostPage) {
       window.location.href = "./post_build.html";
+    }
+  });
+
+  userLayoutBtn?.addEventListener("click", () => {
+    if (!currentUser) {
+      clearPendingActions();
+      pendingUserLayout = true;
+      openAuthModal("Log in to view your user layouts.");
+      return;
+    }
+    if (!isUserLayoutPage) {
+      window.location.href = "./user_layout.html";
     }
   });
 
@@ -265,6 +282,12 @@ function setupAuth() {
           window.location.href = "./post_build.html";
           return;
         }
+      } else if (pendingUserLayout) {
+        pendingUserLayout = false;
+        if (!isUserLayoutPage) {
+          window.location.href = "./user_layout.html";
+          return;
+        }
       } else if (pendingMyBuilds) {
         pendingMyBuilds = false;
         if (!hasResultsGrid) {
@@ -294,6 +317,7 @@ function setupAuth() {
 
       updateAuthUI();
       await updatePostBuildAccess();
+      await updateUserLayoutAccess();
       if (hasResultsGrid) loadBuildsPage(1);
       if (isDetailPage) await loadBuildDetail({ countView: false });
     } catch {
@@ -835,6 +859,190 @@ function setupPostBuild() {
   syncPostAttachmentCounter();
 }
 
+function formatColumnLabel(columnName) {
+  return columnName
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function isSafeImageSrc(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return false;
+  return /^(https?:\/\/|\.\/|\.\.\/|\/|[a-zA-Z0-9_\-./]+\.(png|jpe?g|webp|gif|svg)(\?.*)?$)/i.test(
+    trimmed
+  );
+}
+
+async function loadUserLayouts() {
+  const statusEl = document.querySelector("#layout-status");
+  const contentEl = document.querySelector("#layout-content");
+  const countEl = document.querySelector("#layout-count");
+  const listEl = document.querySelector("#layout-list");
+  if (!contentEl || !listEl) return;
+
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.textContent = "Loading layouts...";
+  }
+  contentEl.hidden = true;
+
+  try {
+    const res = await fetch("./user_layout.php");
+    const data = await res.json();
+
+    if (res.status === 401 && data.auth_required) {
+      currentUser = null;
+      clearPendingActions();
+      pendingUserLayout = true;
+      updateAuthUI();
+      if (statusEl) statusEl.hidden = true;
+      const promptEl = document.querySelector("#layout-login-prompt");
+      if (promptEl) promptEl.hidden = false;
+      openAuthModal("Your session expired. Log in to view your user layouts.");
+      return;
+    }
+
+    if (!res.ok) {
+      if (statusEl) statusEl.textContent = data.error || "Failed to load user layouts.";
+      return;
+    }
+
+    const layouts = Array.isArray(data.layouts) ? data.layouts : [];
+    if (countEl) {
+      countEl.textContent = `${layouts.length} ${layouts.length === 1 ? "layout" : "layouts"}`;
+    }
+
+    const primaryKeys = new Set([
+      "layout_name",
+      "controll_style",
+      "hud_share_code",
+      "layout_image",
+    ]);
+
+    listEl.innerHTML = layouts.length
+      ? layouts
+          .map((row) => {
+            const title = row.layout_name || "Untitled layout";
+            const styleBadge = row.controll_style
+              ? `<span class="layout-style-badge">${escapeHtml(row.controll_style)}</span>`
+              : "";
+
+            const shareHtml =
+              "hud_share_code" in row
+                ? row.hud_share_code
+                  ? `<div class="layout-share-inline">
+                       <code>${escapeHtml(row.hud_share_code)}</code>
+                       <button type="button" class="page-btn" data-copy-code="${escapeHtml(row.hud_share_code)}">Copy</button>
+                     </div>`
+                  : `<p class="layout-muted">HUD share code: Not set</p>`
+                : "";
+
+            const rawImage = row.layout_image ? String(row.layout_image).trim() : "";
+            const imageHtml = rawImage
+              ? isSafeImageSrc(rawImage)
+                ? `<div class="layout-image-wrap">
+                     <img
+                       class="layout-image"
+                       src="${escapeHtml(rawImage)}"
+                       data-raw-src="${escapeHtml(rawImage)}"
+                       alt="${escapeHtml(title)} layout screenshot"
+                     />
+                   </div>`
+                : `<p class="layout-muted">Layout image: <code>${escapeHtml(rawImage)}</code></p>`
+              : "";
+
+            const fieldRows = Object.entries(row)
+              .filter(([key]) => !primaryKeys.has(key))
+              .map(([key, val]) => {
+                const display = val === null || val === "" ? "—" : String(val);
+                return `
+                  <div class="layout-field-row">
+                    <dt>${escapeHtml(formatColumnLabel(key))}</dt>
+                    <dd>${escapeHtml(display)}</dd>
+                  </div>
+                `;
+              })
+              .join("");
+
+            const fieldsHtml = fieldRows ? `<dl class="layout-fields">${fieldRows}</dl>` : "";
+
+            return `
+              <article class="layout-card">
+                <div class="layout-card-head">
+                  <h2>${escapeHtml(title)}</h2>
+                  ${styleBadge}
+                </div>
+                ${shareHtml}
+                ${imageHtml}
+                ${fieldsHtml}
+              </article>
+            `;
+          })
+          .join("")
+      : `<p class="layout-muted">No layouts saved in user_layouts yet.</p>`;
+
+    // Fallback text if a stored image path fails to load
+    listEl.querySelectorAll("img.layout-image").forEach((img) => {
+      img.addEventListener("error", () => {
+        const wrap = img.closest(".layout-image-wrap");
+        if (wrap) {
+          wrap.innerHTML = `<p class="layout-muted">Image unavailable: <code>${escapeHtml(img.dataset.rawSrc || "")}</code></p>`;
+        }
+      });
+    });
+
+    if (statusEl) statusEl.hidden = true;
+    contentEl.hidden = false;
+  } catch {
+    if (statusEl) statusEl.textContent = "Could not connect to user_layout.php.";
+  }
+}
+
+async function updateUserLayoutAccess() {
+  const page = document.querySelector("#user-layout-page");
+  if (!page) return;
+
+  const promptEl = document.querySelector("#layout-login-prompt");
+  const contentEl = document.querySelector("#layout-content");
+  const statusEl = document.querySelector("#layout-status");
+
+  if (!currentUser) {
+    if (promptEl) promptEl.hidden = false;
+    if (contentEl) contentEl.hidden = true;
+    if (statusEl) statusEl.hidden = true;
+    return;
+  }
+
+  if (promptEl) promptEl.hidden = true;
+  await loadUserLayouts();
+}
+
+function setupUserLayout() {
+  const page = document.querySelector("#user-layout-page");
+  if (!page) return;
+
+  document.querySelector("#layout-open-login")?.addEventListener("click", () => {
+    clearPendingActions();
+    pendingUserLayout = true;
+    openAuthModal("Log in to view your user layouts.");
+  });
+
+  document.querySelector("#layout-list")?.addEventListener("click", async (event) => {
+    const copyBtn = event.target.closest("button[data-copy-code]");
+    if (!copyBtn) return;
+
+    try {
+      await navigator.clipboard.writeText(copyBtn.dataset.copyCode || "");
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => {
+        copyBtn.textContent = "Copy";
+      }, 1500);
+    } catch {
+      copyBtn.textContent = "Copy failed";
+    }
+  });
+}
+
 function setupSearch() {
   const form = document.querySelector("#search-form");
   const input = document.querySelector("#search-input");
@@ -864,7 +1072,7 @@ function setupSettings() {
   const resultsCount = form.querySelector("#results-count");
   const exactMatch = form.querySelector("#exact-match");
   const favoritesOnly = form.querySelector("#favorites-only");
-  const resetButton = form.querySelector("#reset-settings");
+  const resetButton = document.querySelector("#reset-settings");
 
   function populate(settings) {
     scope.value = settings.scope;
@@ -954,6 +1162,7 @@ setupSettings();
 setupSearch();
 setupPagination();
 setupPostBuild();
+setupUserLayout();
 setupFavoriteButton();
 
 checkAuthStatus().then(async () => {
@@ -977,6 +1186,14 @@ checkAuthStatus().then(async () => {
       clearPendingActions();
       pendingPostBuild = true;
       openAuthModal("Log in to post a new build.");
+    }
+  }
+  if (document.querySelector("#user-layout-page")) {
+    await updateUserLayoutAccess();
+    if (!currentUser && document.querySelector("#auth-modal")?.hidden) {
+      clearPendingActions();
+      pendingUserLayout = true;
+      openAuthModal("Log in to view your user layouts.");
     }
   }
 });
