@@ -15,7 +15,7 @@ $max_attachments = 5;
 $method = $_SERVER['REQUEST_METHOD'];
 
 // --- GET: Form options (guns + communities) or compatible attachments for a gun ---
-if ($method === 'GET') {
+if ($method === 'GET') {// To get the list of guns and communities, or to get compatible attachments for a specific gun
     if (isset($_GET['gun_id'])) {
         if (!ctype_digit($_GET['gun_id']) || (int)$_GET['gun_id'] <= 0) {
             http_response_code(400);
@@ -39,7 +39,7 @@ if ($method === 'GET') {
                 'Muzzle', 'Barrel', 'Optic', 'Stock',
                 'Perk', 'Laser', 'Underbarrel', 'Ammunition', 'Rear Grip'
             ) ASC, a.name ASC
-        ");
+        ");// substing divided by (
         $stmt->bind_param('i', $gun_id);
         $stmt->execute();
         $res = $stmt->get_result();
@@ -88,7 +88,7 @@ if ($method === 'GET') {
             'community_id' => (int)$row['community_id'],
             'name'         => $row['name'],
         ];
-    }
+    }//getting list for dropdown selection of guns and communities for the build creation form
 
     echo json_encode([
         'guns'            => $guns,
@@ -100,7 +100,7 @@ if ($method === 'GET') {
     exit;
 }
 
-// --- POST: Create a new build with required attachments ---
+// POST: Create a new build with required attachments ---
 if ($method === 'POST') {
     if (!isset($_SESSION['user_id'])) {
         http_response_code(401);

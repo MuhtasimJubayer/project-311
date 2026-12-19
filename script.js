@@ -33,7 +33,7 @@ let postSlotOrder = [
   "Perk", "Laser", "Underbarrel", "Ammunition", "Rear Grip",
 ];
 
-function escapeHtml(value) {
+function escapeHtml(value) { // Used in: loadBuildsPage, loadBuildDetail, loadPostBuildOptions, loadGunAttachmentSlots, loadUserLayouts, loadUserProfile
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -42,7 +42,7 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function readSettings() {
+function readSettings() { // Used in: getActiveSettings, setupAuth (handleLogout), setupSettings
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
     return {
@@ -57,7 +57,7 @@ function readSettings() {
   }
 }
 
-function getActiveSettings() {
+function getActiveSettings() { // Used in: setupAuth (auth submit), loadBuildsPage, setupSettings
   const form = document.querySelector("#settings-form");
   if (!form) return readSettings();
 
@@ -70,7 +70,7 @@ function getActiveSettings() {
   };
 }
 
-function describeSettings(settings) {
+function describeSettings(settings) { // Used in: loadBuildsPage
   const sortLabels = {
     rating: "Highest rated",
     favorites: "Most favorited",
@@ -82,7 +82,7 @@ function describeSettings(settings) {
   return `${scopeLabel} · ${sortLabels[settings.sort] || "Highest rated"} · ${match}`;
 }
 
-function updateAuthUI() {
+function updateAuthUI() { // Used in: checkAuthStatus, setupAuth (logout/login/myBuilds/favorite), toggleFavorite, loadBuildsPage, loadBuildDetail, init (.then)
   const authBtn = document.querySelector("#auth-btn");
   const logoutBtn = document.querySelector("#logout-btn");
   const myBuildsBtn = document.querySelector("#my-builds-btn");
@@ -115,7 +115,7 @@ function updateAuthUI() {
   }
 }
 
-function updateFavoriteButtonUI() {
+function updateFavoriteButtonUI() { // Used in: setupAuth (logout), toggleFavorite, loadBuildDetail (build.html)
   const favBtn = document.querySelector("#favorite-btn");
   if (!favBtn) return;
 
@@ -125,7 +125,7 @@ function updateFavoriteButtonUI() {
   favBtn.textContent = isFav ? "★ Favorited" : "☆ Favorite";
 }
 
-function clearPendingActions() {
+function clearPendingActions() { // Used in: setupAuth, toggleFavorite, setupFavoriteButton, loadBuildsPage, setupPostBuild, loadUserLayouts, setupUserLayout, loadUserProfile, setupUserProfile, setupSettings, init (.then)
   pendingMyBuilds = false;
   pendingPostBuild = false;
   pendingUserLayout = false;
@@ -134,7 +134,7 @@ function clearPendingActions() {
   pendingFavoritesOnly = false;
 }
 
-function openAuthModal(notice = "") {
+function openAuthModal(notice = "") { // Used in: setupAuth, toggleFavorite, setupFavoriteButton, loadBuildsPage, setupPostBuild, loadUserLayouts, setupUserLayout, loadUserProfile, setupUserProfile, setupSettings, init (.then)
   const modal = document.querySelector("#auth-modal");
   const noticeEl = document.querySelector("#auth-notice");
   const errorEl = document.querySelector("#auth-error");
@@ -146,12 +146,12 @@ function openAuthModal(notice = "") {
   document.querySelector("#auth-username")?.focus();
 }
 
-function closeAuthModal() {
+function closeAuthModal() { // Used in: setupAuth
   const modal = document.querySelector("#auth-modal");
   if (modal) modal.hidden = true;
 }
 
-async function checkAuthStatus() {
+async function checkAuthStatus() { // Used in: init (all pages)
   try {
     const res = await fetch("./auth.php");
     const data = await res.json();
@@ -162,7 +162,7 @@ async function checkAuthStatus() {
   updateAuthUI();
 }
 
-function setupAuth() {
+function setupAuth() { // Used in: init (all pages)
   const authBtn = document.querySelector("#auth-btn");
   const logoutBtn = document.querySelector("#logout-btn");
   const postBuildBtn = document.querySelector("#post-build-btn");
@@ -182,7 +182,7 @@ function setupAuth() {
   const isUserProfilePage = Boolean(document.querySelector("#user-profile-page"));
   const isDetailPage = Boolean(document.querySelector("#build-detail"));
 
-  async function handleLogout() {
+  async function handleLogout() { // Used in: setupAuth (logoutBtn click) // Used in: script.js
     if (!currentUser) return;
     const body = new URLSearchParams({ action: "logout" });
     await fetch("./auth.php", { method: "POST", body });
@@ -369,7 +369,7 @@ function setupAuth() {
   });
 }
 
-async function toggleFavorite(buildId) {
+async function toggleFavorite(buildId) { // Used in: setupAuth (pendingFavorite), setupFavoriteButton (build.html)
   const favBtn = document.querySelector("#favorite-btn");
   const favCountEl = document.querySelector("#detail-favorites");
   const msgEl = document.querySelector("#favorite-message");
@@ -412,7 +412,7 @@ async function toggleFavorite(buildId) {
   }
 }
 
-function setupFavoriteButton() {
+function setupFavoriteButton() { // Used in: init (build.html)
   const favBtn = document.querySelector("#favorite-btn");
   if (!favBtn) return;
 
@@ -428,7 +428,7 @@ function setupFavoriteButton() {
   });
 }
 
-async function loadBuildsPage(page = 1) {
+async function loadBuildsPage(page = 1) { // Used in: setupAuth, setupSettings, setupSearch, setupPagination, init (index.html, settings.html)
   const results = document.querySelector("#results");
   const prevBtn = document.querySelector("#prev-page");
   const nextBtn = document.querySelector("#next-page");
@@ -554,7 +554,7 @@ async function loadBuildsPage(page = 1) {
   }
 }
 
-function renderDetailGunImage(build) {
+function renderDetailGunImage(build) { // Used in: loadBuildDetail (build.html)
   const imgEl = document.querySelector("#detail-gun-img");
   const fallbackEl = document.querySelector("#detail-media-fallback");
   if (!imgEl || !fallbackEl) return;
@@ -581,7 +581,7 @@ function renderDetailGunImage(build) {
   imgEl.src = rawImg;
 }
 
-async function loadBuildDetail({ countView = false } = {}) {
+async function loadBuildDetail({ countView = false } = {}) { // Used in: setupAuth, init (build.html)
   const detailRoot = document.querySelector("#build-detail");
   if (!detailRoot) return;
 
@@ -684,7 +684,7 @@ async function loadBuildDetail({ countView = false } = {}) {
   }
 }
 
-function syncPostAttachmentCounter() {
+function syncPostAttachmentCounter() { // Used in: loadGunAttachmentSlots, updatePostBuildAccess, setupPostBuild (post_build.html)
   const slotsContainer = document.querySelector("#attachment-slots");
   const dotsEl = document.querySelector("#post-attachment-dots");
   const countEl = document.querySelector("#post-attachment-count");
@@ -709,7 +709,7 @@ function syncPostAttachmentCounter() {
   });
 }
 
-async function loadPostBuildOptions() {
+async function loadPostBuildOptions() { // Used in: updatePostBuildAccess (post_build.html)
   if (postOptionsLoaded) return;
   const gunSelect = document.querySelector("#post-gun");
   const commSelect = document.querySelector("#post-community");
@@ -753,7 +753,7 @@ async function loadPostBuildOptions() {
   }
 }
 
-async function loadGunAttachmentSlots(gunId) {
+async function loadGunAttachmentSlots(gunId) { // Used in: setupPostBuild (post_build.html)
   const slotsContainer = document.querySelector("#attachment-slots");
   const hintEl = document.querySelector("#post-attachment-hint");
   if (!slotsContainer) return;
@@ -832,7 +832,7 @@ async function loadGunAttachmentSlots(gunId) {
   }
 }
 
-async function updatePostBuildAccess() {
+async function updatePostBuildAccess() { // Used in: setupAuth, setupPostBuild, init (post_build.html)
   const page = document.querySelector("#post-build-page");
   if (!page) return;
 
@@ -851,7 +851,7 @@ async function updatePostBuildAccess() {
   syncPostAttachmentCounter();
 }
 
-function setupPostBuild() {
+function setupPostBuild() { // Used in: init (post_build.html)
   const page = document.querySelector("#post-build-page");
   if (!page) return;
 
@@ -954,13 +954,13 @@ function setupPostBuild() {
   syncPostAttachmentCounter();
 }
 
-function formatColumnLabel(columnName) {
+function formatColumnLabel(columnName) { // Used in: loadUserLayouts (user_layout.html)
   return columnName
     .replace(/_/g, " ")
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function isSafeImageSrc(value) {
+function isSafeImageSrc(value) { // Used in: loadBuildsPage, loadUserLayouts (index.html, settings.html, user_layout.html)
   const trimmed = String(value ?? "").trim();
   if (!trimmed) return false;
   return /^(https?:\/\/|\.\/|\.\.\/|\/|[a-zA-Z0-9_\-./]+\.(png|jpe?g|webp|gif|svg)(\?.*)?$)/i.test(
@@ -968,7 +968,7 @@ function isSafeImageSrc(value) {
   );
 }
 
-async function loadUserLayouts() {
+async function loadUserLayouts() { // Used in: updateUserLayoutAccess (user_layout.html)
   const statusEl = document.querySelector("#layout-status");
   const contentEl = document.querySelector("#layout-content");
   const countEl = document.querySelector("#layout-count");
@@ -1094,7 +1094,7 @@ async function loadUserLayouts() {
   }
 }
 
-async function updateUserLayoutAccess() {
+async function updateUserLayoutAccess() { // Used in: setupAuth, init (user_layout.html)
   const page = document.querySelector("#user-layout-page");
   if (!page) return;
 
@@ -1113,7 +1113,7 @@ async function updateUserLayoutAccess() {
   await loadUserLayouts();
 }
 
-function setupUserLayout() {
+function setupUserLayout() { // Used in: init (user_layout.html)
   const page = document.querySelector("#user-layout-page");
   if (!page) return;
 
@@ -1139,7 +1139,7 @@ function setupUserLayout() {
   });
 }
 
-async function loadUserProfile() {
+async function loadUserProfile() { // Used in: updateUserProfileAccess (user.html)
   const statusEl = document.querySelector("#profile-status");
   const contentEl = document.querySelector("#profile-content");
   if (!contentEl) return;
@@ -1214,7 +1214,7 @@ async function loadUserProfile() {
   }
 }
 
-async function updateUserProfileAccess() {
+async function updateUserProfileAccess() { // Used in: setupAuth, init (user.html)
   const page = document.querySelector("#user-profile-page");
   if (!page) return;
 
@@ -1233,7 +1233,7 @@ async function updateUserProfileAccess() {
   await loadUserProfile();
 }
 
-function setupUserProfile() {
+function setupUserProfile() { // Used in: init (user.html)
   const page = document.querySelector("#user-profile-page");
   if (!page) return;
 
@@ -1244,7 +1244,7 @@ function setupUserProfile() {
   });
 }
 
-function setupSearch() {
+function setupSearch() { // Used in: init (index.html, settings.html)
   const form = document.querySelector("#search-form");
   const input = document.querySelector("#search-input");
   if (!form || !input) return;
@@ -1263,7 +1263,7 @@ function setupSearch() {
   });
 }
 
-function setupSettings() {
+function setupSettings() { // Used in: init (settings.html)
   const form = document.querySelector("#settings-form");
   if (!form) return;
 
@@ -1275,7 +1275,7 @@ function setupSettings() {
   const favoritesOnly = form.querySelector("#favorites-only");
   const resetButton = document.querySelector("#reset-settings");
 
-  function populate(settings) {
+  function populate(settings) { // Used in: setupSettings (init & reset) // Used in: script.js
     scope.value = settings.scope;
     sort.value = settings.sort;
     resultsCount.value = settings.resultsCount;
@@ -1333,7 +1333,7 @@ function setupSettings() {
   });
 }
 
-function setupPagination() {
+function setupPagination() { // Used in: init (index.html, settings.html)
   const prevBtn = document.querySelector("#prev-page");
   const nextBtn = document.querySelector("#next-page");
   const jumpForm = document.querySelector("#page-jump-form");

@@ -1324,3 +1324,28 @@ a.feature-card span,
     max-height: 300px;
   }
 }
+
+#post-share-code , #post-title{
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #d8d6df;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+#post-share-code::placeholder, #post-title::placeholder {
+  color: #7d7a8b;
+  font-family: "Inter:Regular", Arial, sans-serif;
+  letter-spacing: normal;
+}
+
+#post-share-code:focus , #post-title:focus {
+  border-color: var(--ink);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(13, 11, 38, 0.08);
+}

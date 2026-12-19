@@ -3,8 +3,8 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 require_once 'layout_connect.php';
 
-// --- MODE 1: Single build (?build_id=11&count_view=1) ---
-if (isset($_GET['build_id'])) {
+//Single build (?build_id=11&count_view=1) ---
+if (isset($_GET['build_id'])) {// value other than null triggers this mode, even if empty string. Get always search if [""build_id"] is set or no
     if (!ctype_digit($_GET['build_id']) || (int)$_GET['build_id'] <= 0) {
         http_response_code(400);
         echo json_encode(['error' => 'A valid positive integer build_id is required']);
@@ -14,10 +14,7 @@ if (isset($_GET['build_id'])) {
     $build_id = (int)$_GET['build_id'];
 
     // Increment views only when explicitly requested by build.html
-    if (($_GET['count_view'] ?? '0') === '1') {
-        // Optional: uncomment the lines below to count only once per browser session
-        // if (empty($_SESSION['viewed_builds'][$build_id])) {
-        //     $_SESSION['viewed_builds'][$build_id] = true;
+    if (($_GET['count_view'] ?? '0') === '1') {// increment view count 
             $view_stmt = $db->prepare("
                 UPDATE codmobile_loadouts.builds
                 SET views = views + 1
@@ -120,7 +117,7 @@ if (isset($_GET['build_id'])) {
     exit;
 }
 
-// --- MODE 2: Simple paginated list ---
+// Simple paginated list ---
 $limit = 3;
 $page  = (isset($_GET['page']) && ctype_digit($_GET['page']) && (int)$_GET['page'] > 0)
     ? (int)$_GET['page']

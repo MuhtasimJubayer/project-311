@@ -19,7 +19,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $input = json_decode(file_get_contents('php://input'), true);
-$raw_id = is_array($input) ? ($input['build_id'] ?? null) : ($_POST['build_id'] ?? null);
+$raw_id = is_array($input) ? ($input['build_id'] ?? null) : ($_POST['build_id'] ?? null);// 2 ways to get build_id from either JSON body or form data
 
 if (!is_numeric($raw_id) || (int)$raw_id <= 0 || (string)(int)$raw_id !== trim((string)$raw_id)) {
     http_response_code(400);

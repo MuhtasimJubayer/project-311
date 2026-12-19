@@ -3,13 +3,13 @@ session_start();
 header('Content-Type: application/json; charset=utf-8');
 require_once 'layout_connect.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {// if not get request, return 405
     http_response_code(405);
     echo json_encode(['error' => 'Method not allowed.']);
     exit;
 }
 
-if (!isset($_SESSION['user_id'])) {
+if (!isset($_SESSION['user_id'])) {// user id not exists in url
     http_response_code(401);
     echo json_encode([
         'error'         => 'Please log in to view your profile.',
